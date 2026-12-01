@@ -124,6 +124,15 @@ for (const phrase of LOW_AN_BANNED_PHRASES) {
   assert.ok(lowPrompt.includes(`「${phrase}」`), `banned phrase missing from low prompt: ${phrase}`);
 }
 assert.doesNotMatch(highPrompt, /禁用人際互動用語/);
+assert.match(highPrompt, /避免固定結構「表示認同＋詢問下一個問題」/);
+assert.match(highPrompt, /不為了讓對話繼續而硬加問句/);
+assert.match(highPrompt, /叫你 Emma 就可以/);
+assert.match(highPrompt, /先真誠自然地回應，再用親切或帶點幽默的方式帶回面試穿搭/);
+assert.match(highPrompt, /不主動引入政治、宗教、敏感個人資訊/);
+assert.match(highPrompt, /不可以因為比較擬人化，就提供更多任務資訊、更多推薦理由、更多追問或更多主動協助/);
+assert.doesNotMatch(highPrompt, /只佔一小句|先用一小句接住/);
+assert.doesNotMatch(highPrompt, /面試前會緊張很正常啦～深色這個方向我記下來囉/);
+assert.doesNotMatch(lowPrompt, /政治|幽默|叫你 Emma/);
 console.log('PASS low prompt carries the tool-voice rules; high prompt does not');
 
 const EMOJI = /[\u2600-\u27BF]|[\uD83C-\uD83E][\uDC00-\uDFFF]/;
