@@ -354,23 +354,20 @@ export function ChatInterface({
             )
           ))}
 
-        <div className="flex justify-start gap-2">
-          {!theme.isPersona && (
-            <img src={BRAND_LOGO_URL} alt="" className={`${theme.avatarClass} mt-1 h-7 w-7`} />
-          )}
-          <div className={`max-w-[85%] px-4 py-3 ${theme.chatBotBubbleClass}`}>
-            <p className="font-semibold">
-              {theme.isPersona
-                ? '請自由描述你的面試穿搭需求（風格、正式度、顏色、身形修飾、擔心點都可以）。'
-                : '請自由描述面試穿搭需求（風格、正式度、顏色、身形修飾、擔心點都可以）。'}
-            </p>
-            <p className={`mt-2 text-xs ${theme.isPersona ? 'text-rose-700' : 'text-neutral-600'}`}>
-              {theme.isPersona
-                ? '你可以像用 ChatGPT 一樣自由提問，我會根據你的需求持續回應。'
-                : '可像使用 ChatGPT 一樣自由提問，A.STUDIO AI 會根據需求持續回應。'}
-            </p>
+        {userMessageCount === 0 && (
+          <div className="flex justify-start gap-2" data-testid="chat-start-hint">
+            {!theme.isPersona && (
+              <img src={BRAND_LOGO_URL} alt="" className={`${theme.avatarClass} mt-1 h-7 w-7`} />
+            )}
+            <div className={`max-w-[85%] px-4 py-3 ${theme.chatBotBubbleClass}`}>
+              <p>
+                {theme.isPersona
+                  ? '風格、正式度、顏色、身形，或是擔心的地方，想到什麼都可以直接跟我說～'
+                  : '可輸入風格、正式度、顏色、身形修飾或顧慮等穿搭需求。'}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {!isHighProactivity && (
@@ -423,7 +420,9 @@ export function ChatInterface({
                   ? theme.isPersona
                     ? 'Emma 正在思考回覆...'
                     : '回覆產生中...'
-                  : '請輸入你的回答...'
+                  : theme.isPersona
+                    ? '有什麼想法都可以告訴我…'
+                    : '請輸入穿搭相關訊息…'
             }
           />
           <button type="submit" disabled={!inputValue.trim() || isSubmitting || chatLocked} className={submitButtonClass}>
