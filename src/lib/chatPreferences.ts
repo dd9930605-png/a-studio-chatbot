@@ -1,4 +1,5 @@
-import { extractUserMessages, ParticipantData } from '@/lib/dataRecorder';
+import { ParticipantData } from '@/lib/dataRecorder';
+import { contextualizeUserMessagesForPreferences } from '@/lib/contextualPreferences';
 import {
   ColorFamily,
   ColorToken,
@@ -880,7 +881,8 @@ export function selectSurpriseOutfitBPlus(params: {
 export function extractPreferencesFromParticipant(
   participant: Pick<ParticipantData, 'chatLog'>,
 ): ChatPreferences {
-  return extractChatPreferences(extractUserMessages(participant as ParticipantData));
+  // 短答需結合上一則顧問問題；加扣分公式不變，只補齊可擷取的輸入。
+  return extractChatPreferences(contextualizeUserMessagesForPreferences(participant.chatLog));
 }
 
 export function formatPreferencesSummary(preferences: ChatPreferences): string {

@@ -10,7 +10,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！我很期待與你合作！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "高可解釋性、高雙面論點、高擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -25,7 +25,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "高可解釋性、高雙面論點、高擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -40,7 +40,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。系統已準備就緒。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "高可解釋性、高雙面論點、低擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -55,7 +55,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "高可解釋性、高雙面論點、低擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -70,7 +70,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！我很期待與你合作！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "高可解釋性、低雙面論點、高擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -85,7 +85,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "高可解釋性、低雙面論點、高擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -100,7 +100,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。系統已準備就緒。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "高可解釋性、低雙面論點、低擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -115,7 +115,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "高可解釋性、低雙面論點、低擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -130,7 +130,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！我很期待與你合作！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "低可解釋性、高雙面論點、高擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -145,7 +145,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "低可解釋性、高雙面論點、高擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -160,7 +160,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。系統已準備就緒。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "低可解釋性、高雙面論點、低擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -175,7 +175,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "低可解釋性、高雙面論點、低擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -190,7 +190,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！我很期待與你合作！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "低可解釋性、低雙面論點、高擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -205,7 +205,7 @@
     "avatarType": "persona",
     "avatarUrl": "/images/avatars/emma.jpg",
     "tone": "friendly",
-    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑面試的衣服！",
+    "greetingText": "嗨～你好呀！我是 Emma，A.STUDIO 的 AI 穿搭顧問，直接叫我 Emma 就好 😊 今天就由我陪你挑衣服啦！",
     "manipulationNotes": "低可解釋性、低雙面論點、高擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -220,7 +220,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。系統已準備就緒。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "低可解釋性、低雙面論點、低擬人化、高主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   },
@@ -235,7 +235,7 @@
     "avatarType": "robot",
     "avatarUrl": "/images/avatars/astudio-logo.svg",
     "tone": "professional",
-    "greetingText": "A.STUDIO AI 將依據使用者輸入的風格偏好、身形條件與穿搭需求，產生面試穿搭建議。",
+    "greetingText": "A.STUDIO AI 穿搭顧問已就緒，可輸入面試穿搭相關需求。",
     "manipulationNotes": "低可解釋性、低雙面論點、低擬人化、低主動性",
     "surveyUrl": "https://www.surveycake.com/s/Qy2B7"
   }

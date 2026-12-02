@@ -28,11 +28,13 @@ import {
 import { isExternalSurveyMode, resolveExternalSurveyUrl } from '@/lib/surveyMode';
 import { QuickPreferences, isQuickPreferencesComplete } from '@/lib/quickPreferences';
 import { applyProSummaryOpen, proSummaryGateMessage } from '@/lib/needSummary';
+import { buildOpeningChatMessage, chatLogHasOpeningMessage } from '@/lib/openingMessage';
 import { buildResultContent, buildResultParagraph } from '@/lib/resultContent';
 
 type Step = 'quick' | 'greeting' | 'chat' | 'recommendation';
 
-const GREETING_DISPLAY_MS = 3200;
+/** 進聊天室前的短暫停頓；自我介紹改在聊天室第一則訊息。 */
+const GREETING_DISPLAY_MS = 1200;
 const MIN_CHAT_MS = 3 * 60 * 1000;
 const MAX_CHAT_MS = 5 * 60 * 1000;
 const MIN_USER_MESSAGES = 3;
@@ -74,6 +76,17 @@ export default function ChatPageContent() {
     }
 
     if (draft.chatPageEnteredAt) {
+      const withOpening =
+        !chatLogHasOpeningMessage(draft.chatLog)
+          ? {
+              ...draft,
+              chatLog: [buildOpeningChatMessage(cond), ...draft.chatLog],
+            }
+          : draft;
+      if (withOpening !== draft) {
+        saveParticipantDraft(withOpening);
+      }
+      setParticipantData(withOpening);
       const startMs = new Date(draft.chatPageEnteredAt).getTime();
       setChatStartedAt(startMs);
       setElapsedMs(Math.max(0, Date.now() - startMs));
@@ -85,7 +98,7 @@ export default function ChatPageContent() {
   }, [router]);
 
   useEffect(() => {
-    if (currentStep !== 'greeting' || !participantData) return;
+    if (currentStep !== 'greeting' || !participantData || !condition) return;
     if (!isQuickPreferencesComplete(participantData)) return;
     if (participantData.chatPageEnteredAt) return;
 
@@ -93,9 +106,13 @@ export default function ChatPageContent() {
       const enteredAt = new Date().toISOString();
       setParticipantData((current) => {
         if (!current) return current;
+        const opening = !chatLogHasOpeningMessage(current.chatLog)
+          ? buildOpeningChatMessage(condition)
+          : null;
         const updated: ParticipantData = {
           ...current,
           chatPageEnteredAt: current.chatPageEnteredAt ?? enteredAt,
+          chatLog: opening ? [opening, ...current.chatLog] : current.chatLog,
         };
         saveParticipantDraft(updated);
         return updated;
@@ -106,7 +123,7 @@ export default function ChatPageContent() {
     }, GREETING_DISPLAY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [currentStep, participantData]);
+  }, [currentStep, participantData, condition]);
 
   useEffect(() => {
     if (currentStep !== 'chat' || !chatStartedAt) return;
@@ -408,16 +425,16 @@ export default function ChatPageContent() {
                 <div className="flex flex-col justify-center p-6 sm:p-10">
                   <p className="text-xs font-semibold text-rose-600">你的專屬穿搭顧問</p>
                   <h1 className="mt-1 text-2xl font-bold text-rose-950">穿搭顧問 Emma</h1>
-                  <p className="mt-4 break-words text-base leading-relaxed text-rose-900 sm:text-lg">
-                    {condition.greetingText}
+                  <p className="mt-4 text-base leading-relaxed text-rose-900 sm:text-lg">
+                    正在進入對話…
                   </p>
                 </div>
               </div>
             ) : (
-              <BotHeader condition={condition} greeting={condition.greetingText} />
+              <BotHeader condition={condition} />
             )}
             <div className="rounded-xl border border-dashed border-gray-300 bg-white/80 p-6 text-center text-sm text-gray-600">
-              正在為你準備對話…請先確認上方的 AI 顧問類型
+              即將開始正式聊天
             </div>
           </div>
         )}

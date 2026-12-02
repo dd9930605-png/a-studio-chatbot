@@ -1,4 +1,5 @@
 import { ChatPreferences, extractChatPreferences } from '@/lib/chatPreferences';
+import { contextualizeUserMessagesForPreferences } from '@/lib/contextualPreferences';
 import { ChatMessage, ParticipantData } from '@/lib/dataRecorder';
 import {
   clauseColorFamily,
@@ -273,9 +274,8 @@ export function buildNeedSummaryFromParticipant(
     'preferenceFormality' | 'preferenceImpression' | 'preferenceColor' | 'chatLog'
   >,
 ): NeedSummary {
-  const userMessages = participant.chatLog
-    .filter((message: ChatMessage) => message.sender === 'user')
-    .map((message) => message.message);
+  // 與推薦評分同一套短答還原，高低 AN／PRO 共用。
+  const userMessages = contextualizeUserMessagesForPreferences(participant.chatLog);
   return buildNeedSummary({
     preferenceFormality: participant.preferenceFormality,
     preferenceImpression: participant.preferenceImpression,

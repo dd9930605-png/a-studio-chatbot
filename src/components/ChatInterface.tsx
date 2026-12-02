@@ -6,6 +6,7 @@ import { EmmaPresence, EmmaPresenceState } from '@/components/EmmaPresence';
 import { BRAND_LOGO_URL, getConditionShortName, getConditionTheme } from '@/lib/conditionTheme';
 import { isProactiveNoteMessage } from '@/lib/proactiveNotes';
 import { extractChatPreferences } from '@/lib/chatPreferences';
+import { contextualizeUserMessagesForPreferences } from '@/lib/contextualPreferences';
 import { ChatMessage, ParticipantData, extractUserMessages } from '@/lib/dataRecorder';
 import type { CatalogCorrectionRule } from '@/lib/catalogBoundaries';
 import type { ReplySource } from '@/lib/replySource';
@@ -156,8 +157,9 @@ export function ChatInterface({
     setSubmitError('');
 
     const userMessage = createMessage('freeChat', 'user', answer);
-
-    const userMessages = [...extractUserMessages(participantData), answer];
+    const logForPreferences = [...participantData.chatLog, userMessage];
+    // 含本則短答與上一則顧問問題；背景狀態與評分輸入同源。
+    const userMessages = contextualizeUserMessagesForPreferences(logForPreferences);
     const livePreferences = extractChatPreferences(userMessages);
 
     try {
@@ -361,20 +363,6 @@ export function ChatInterface({
             )
           ))}
 
-        {userMessageCount === 0 && (
-          <div className="flex justify-start gap-2" data-testid="chat-start-hint">
-            {!theme.isPersona && (
-              <img src={BRAND_LOGO_URL} alt="" className={`${theme.avatarClass} mt-1 h-7 w-7`} />
-            )}
-            <div className={`max-w-[85%] px-4 py-3 ${theme.chatBotBubbleClass}`}>
-              <p>
-                {theme.isPersona
-                  ? '風格、正式度、顏色、身形，或是擔心的地方，想到什麼都可以直接跟我說～'
-                  : '可輸入風格、正式度、顏色、身形修飾或顧慮等穿搭需求。'}
-              </p>
-            </div>
-          </div>
-        )}
       </div>
 
       {!isHighProactivity && (

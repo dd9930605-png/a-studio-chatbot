@@ -22,8 +22,8 @@ export interface ChatMessage {
   sender: 'user' | 'bot' | 'system';
   message: string;
   timestamp: string;
-  /** proSummaryCta：High 由 AI 主動附上；proSummaryUserAction：Low 使用者點選紀錄 */
-  kind?: 'text' | 'proSummaryCta' | 'proSummaryUserAction';
+  /** opening：進聊天室的開場訊息；proSummaryCta：High 由 AI 主動附上；proSummaryUserAction：Low 使用者點選紀錄 */
+  kind?: 'text' | 'opening' | 'proSummaryCta' | 'proSummaryUserAction';
   /** AI 訊息的來源；受試者看不到，只供資料品質檢查。舊資料沒有此欄位。 */
   replySource?: ReplySource;
   /** 庫存更正時：觸發的規則，以及被固定更正句換掉的原回覆與其來源。 */

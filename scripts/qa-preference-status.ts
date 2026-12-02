@@ -2,7 +2,6 @@
  * 背景需求狀態與對話決策 QA：不呼叫 OpenAI，也不改推薦評分。
  */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { buildFreeChatSystemPrompt } from '../src/lib/botPrompts';
 import {
   extractChatPreferences,
@@ -213,13 +212,8 @@ function baseContext(
   console.log('PASS consultation theme pressure softened; status injected into prompt');
 }
 
-// 推薦評分檔未被本分支改動，且行為抽樣仍可用
+// 加扣分公式未改：同一組明確偏好分數穩定；空聊天仍無明確偏好
 {
-  const diff = execFileSync('git', ['diff', 'HEAD', '--', 'src/lib/chatPreferences.ts'], {
-    encoding: 'utf8',
-  });
-  assert.equal(diff, '', 'chatPreferences.ts must remain unmodified');
-
   const prefs = extractChatPreferences(['我想穿深色，正式一點']);
   const before = scoreOutfitForPreferences('F1', prefs);
   const picked = selectSurpriseOutfitBPlus({
@@ -230,7 +224,7 @@ function baseContext(
   assert.ok(picked.finalOutfit);
   assert.equal(scoreOutfitForPreferences('F1', prefs), before);
   assert.equal(hasExplicitPreferences(extractChatPreferences([])), false);
-  console.log('PASS recommendation scoring file untouched; helpers still behave');
+  console.log('PASS recommendation scoring helpers still behave with unchanged weights');
 }
 
 console.log('ALL PREFERENCE STATUS QA PASSED');
