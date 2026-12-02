@@ -5,6 +5,7 @@ import { Condition } from '@/lib/conditions';
 import { buildConsultationThemesBlock } from '@/lib/chatConsultationThemes';
 import {
   ChatPreferences,
+  emptyChatPreferences,
   formatPreferencesSummary,
   hasExplicitPreferences,
   outfitConflictsWithPreferences,
@@ -12,6 +13,8 @@ import {
 import {
   buildCatalogBoundaryPromptBlock,
 } from '@/lib/catalogBoundaries';
+import { QuickPreferences } from '@/lib/quickPreferences';
+import { buildPreferenceStatusPromptBlock } from '@/lib/preferenceStatus';
 
 export interface ExperimentChatContext {
   selectedOutfitCategory: OutfitCategory;
@@ -20,6 +23,10 @@ export interface ExperimentChatContext {
   finalRecommendedOutfit: string;
   surpriseMode: SurpriseMode;
   chatPreferences?: ChatPreferences;
+  /** 聊天前快速設定；只供背景狀態，不寫入推薦評分。 */
+  quickPreferences?: QuickPreferences;
+  /** 截至本輪的使用者訊息（含本則），供背景狀態判斷。 */
+  userMessages?: string[];
 }
 
 function formatOutfitLine(outfitId: string): string {
@@ -46,7 +53,7 @@ function buildSurprisePendingAlignmentBlock(context: ExperimentChatContext): str
   return `### surprise 組聊天策略（最終推薦尚未決定，聊天結束後才選定）
 - 結果頁會從候選池中挑選**不同於**使用者預期的一套：${expected?.outfitName ?? context.expectedOutfitBeforeAI}
 - 聊天中**禁止**提前劇透 Look 編號或定案「就是某一套」。
-- 優先了解：面試場合、想給人的印象、色系與風格偏好、身形修飾、擔憂點。
+- 聊天中可自然了解面試場合、想給人的印象、色系與風格偏好、身形修飾或擔憂；跟隨使用者當下話題，不要為了湊齊清單而提問。
 - 若使用者明確問「你會推薦什麼」，請說明會在互動結束後於結果頁呈現最適合的一套，並簡述判斷方向（正式度、俐落感），**不要**具體描述某一 Look 的完整單品組合。
 - 若聊天偏好與預期套裝衝突，先同理，改聊抽象需求；**禁止**為討好而推薦庫存以外服裝或配件。`;
 }
@@ -56,8 +63,18 @@ function buildPreferenceTransitionBlock(
   _condition: Pick<Condition, 'explainability' | 'proactivity'>,
 ): string {
   const preferences = context.chatPreferences;
+  const statusBlock = buildPreferenceStatusPromptBlock({
+    quick: context.quickPreferences ?? {
+      preferenceFormality: '',
+      preferenceImpression: '',
+      preferenceColor: '',
+    },
+    chatPreferences: preferences ?? emptyChatPreferences(),
+    userMessages: context.userMessages ?? [],
+  });
+
   if (!preferences || !hasExplicitPreferences(preferences)) {
-    return '';
+    return statusBlock;
   }
 
   const summary = formatPreferencesSummary(preferences);
@@ -69,9 +86,11 @@ function buildPreferenceTransitionBlock(
   const responseRule =
     '- 只確認這些偏好，不要展開推理鏈，不要加優缺點、限制或 Look 編號。可解釋性與雙面訊息不在聊天呈現。';
   const progressionRule =
-    '- 一般聊天不主動追問，也不因主動性高低改變提問數量或資訊量。';
+    '- 要不要繼續引導尚缺資訊，一律依上方「背景需求狀態」的對話決策；不要因主動性高低改變提問數量或資訊量。';
 
-  return `### 使用者聊天偏好（內部事實；不可自行加強或改寫）
+  return `${statusBlock}
+
+### 使用者聊天偏好細節（內部事實；不可自行加強或改寫）
 - ${summary}
 ${preferences.requestedUnavailableColors.length > 0 ? `- 使用者曾想要庫存沒有的色系（${preferences.requestedUnavailableColors.join('、')}）：**記住這是偏好**，但**不要**假裝有該色單品、不要承諾最後會推薦該色，也不要把現有黑色／灰色說成符合該色偏好。說明目前沒有完全符合的款式後，改從其他條件找接近方向。` : ''}
 ${preferences.likedColorFamily === 'light' ? '- 使用者喜歡淺色：現貨有白色、米白、淺藍等，禁止說「沒有淺色」。' : ''}
@@ -93,7 +112,7 @@ function buildNoSurpriseModeRules(): string {
   return `### no_surprise 組對話規則
 - 最終推薦與使用者**使用 AI 前的預期穿搭**相同，但對話仍要有「被顧問理解」的價值。
 - **禁止從頭到尾反覆推銷或複讀最喜歡的那一套**；否則使用者會覺得「我選過了，不需要聊天」。
-- 聊天重點是：面試擔憂、想給人的印象、色系與風格偏好、身形困擾——讓他透過對話更釐清自己。
+- 聊天重點是讓他透過對話更釐清自己的需求與感受；跟隨當下話題，不要為了湊齊固定面向而提問。
 - 若使用者主動提起最喜歡的那套，可自然回應，但不要每輪都繞回同一套名稱。`;
 }
 
@@ -192,9 +211,9 @@ ${catalogLines}
 - **禁止**對庫存「有」的項目說沒有：咖啡色／深棕／棕色、及膝裙（裙子）、**淺色（白／米白／淺藍）**、**深色（黑／深灰／深藍／深棕）**皆有售，不可回覆「沒有棕色」「沒有裙子」「沒有淺色」。
 
 ### 已知資訊不要重問
-- 快速設定或對話中已經知道的正式程度、色系、版型，**下一輪不要再問同一件事**。
-- 使用者明確說「沒有其他偏好」後，不要繼續追問新的偏好。
-- 擬人化高低只改語氣與人稱，**不改變問題數量**。
+- 快速設定或對話中已經知道的正式程度、色系、版型，**下一輪不要再問同一件事**；細節以「背景需求狀態」為準。
+- 使用者明確說「沒有其他偏好」後，接受該回答，不要繼續追問新的偏好。
+- 擬人化高低只改語氣與人稱；背景狀態、充分性判斷與提問決策**完全相同**。
 
 ### 離題、流行風格詞與錯字
 - 真正離題（打遊戲、天氣、午餐等）：先自然回應；短暫離題不必每次立刻打斷，持續離題時再自然帶回面試穿搭；**不得**把離題內容寫進需求整理。

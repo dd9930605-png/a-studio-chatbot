@@ -13,7 +13,8 @@
     "qa:ts-cards": "npx tsx scripts/qa-ts-result-cards.ts",
     "qa:an-low": "npx tsx scripts/qa-an-low-language.ts",
     "qa:reply-source": "npx tsx scripts/qa-reply-source.ts",
-    "qa:emma-live": "npx tsx scripts/qa-emma-live.ts"
+    "qa:emma-live": "npx tsx scripts/qa-emma-live.ts",
+    "qa:preference-status": "npx tsx scripts/qa-preference-status.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.4.0",

@@ -157,7 +157,8 @@ export function ChatInterface({
 
     const userMessage = createMessage('freeChat', 'user', answer);
 
-    const livePreferences = extractChatPreferences([...extractUserMessages(participantData), answer]);
+    const userMessages = [...extractUserMessages(participantData), answer];
+    const livePreferences = extractChatPreferences(userMessages);
 
     try {
       const response = await fetch('/api/chat', {
@@ -178,6 +179,12 @@ export function ChatInterface({
             finalRecommendedOutfit: participantData.finalRecommendedOutfit,
             surpriseMode: participantData.surpriseMode as 'surprise' | 'no_surprise',
             chatPreferences: livePreferences,
+            quickPreferences: {
+              preferenceFormality: participantData.preferenceFormality,
+              preferenceImpression: participantData.preferenceImpression,
+              preferenceColor: participantData.preferenceColor,
+            },
+            userMessages,
           },
           condition: {
             conditionId: condition.conditionId,
