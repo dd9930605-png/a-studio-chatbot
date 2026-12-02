@@ -1,4 +1,5 @@
-import { extractUserMessages, ParticipantData } from '@/lib/dataRecorder';
+import { ParticipantData } from '@/lib/dataRecorder';
+import { contextualizeUserMessagesForPreferences } from '@/lib/contextualPreferences';
 import {
   ColorFamily,
   ColorToken,
@@ -476,6 +477,8 @@ export function extractChatPreferences(userMessages: string[]): ChatPreferences 
         wantsLessFormal = true;
         wantsFormal = false;
       } else if (
+        // 「希望給人的感覺偏專業」是形象，不是正式度；避免短答還原後誤寫入 wantsFormal。
+        !/(給人的感覺|希望呈現|面試形象|什麼感覺)/.test(scoped) &&
         FORMAL_MARKERS.some((marker) => scoped.includes(marker)) &&
         !acceptOnly &&
         !softNeg &&
@@ -880,7 +883,8 @@ export function selectSurpriseOutfitBPlus(params: {
 export function extractPreferencesFromParticipant(
   participant: Pick<ParticipantData, 'chatLog'>,
 ): ChatPreferences {
-  return extractChatPreferences(extractUserMessages(participant as ParticipantData));
+  // 短答需結合上一則顧問問題；加扣分公式不變，只補齊可擷取的輸入。
+  return extractChatPreferences(contextualizeUserMessagesForPreferences(participant.chatLog));
 }
 
 export function formatPreferencesSummary(preferences: ChatPreferences): string {

@@ -201,14 +201,20 @@ assert.match(resultView, /sm:hidden/);
 console.log('PASS H. mobile/desktop share the same TS rows; only arrow/grid layout changes');
 
 assert.match(chatPage, /data-testid="pro-summary-gate"/);
-assert.match(chatPage, /data-testid="pro-summary-gate-button"/);
-assert.match(chatPage, /data-testid="pro-summary-max-gate-button"/);
+assert.doesNotMatch(chatPage, /data-testid="pro-summary-gate-button"/);
+assert.doesNotMatch(chatPage, /data-testid="pro-summary-max-gate-button"/);
+assert.doesNotMatch(chatPage, /PRO_SUMMARY_LOW_BUTTON/);
+assert.match(chatPage, /if \(!participantData\.proSummaryOpened\) \{/);
 assert.match(chatPage, /maxDialogDismissed/);
-assert.match(chatIf, /data-testid="pro-summary-low-button"/);
+assert.match(chatIf, /pro-summary-low-button/);
+assert.match(chatIf, /pro-summary-reopen-button/);
+assert.match(chatIf, /data-testid="pro-summary-low-gate-notice"/);
+assert.match(chatIf, /data-testid="pro-summary-low-helper"/);
 assert.match(chatIf, /userMessageCount >= 2/);
-assert.match(chatIf, /proSummaryCtaMessage/);
-assert.match(chatIf, /!isHighProactivity/);
-console.log('PASS PRO Low gate is website chrome with in-place 整理 button');
+assert.match(chatIf, /shouldAutoOpenSummary/);
+assert.match(chatIf, /onOpenSummary\('ai', updatedData\)/);
+assert.doesNotMatch(chatIf, /proSummaryCtaMessage/);
+console.log('PASS PRO High auto-opens once; Low keeps self-serve entry with helper');
 
 const gateFn = fs.readFileSync('src/lib/needSummary.ts', 'utf8');
 assert.match(gateFn, /進入推薦結果前，請先完成目前需求確認。/);

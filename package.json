@@ -10,7 +10,14 @@
     "qa:prelaunch": "npx tsx scripts/qa-prelaunch-audit.ts",
     "qa:formal-v3": "npx tsx scripts/qa-formal-v3.ts",
     "qa:formal-v2-followup": "npx tsx scripts/qa-formal-v2-followup.ts",
-    "qa:ts-cards": "npx tsx scripts/qa-ts-result-cards.ts"
+    "qa:ts-cards": "npx tsx scripts/qa-ts-result-cards.ts",
+    "qa:an-low": "npx tsx scripts/qa-an-low-language.ts",
+    "qa:reply-source": "npx tsx scripts/qa-reply-source.ts",
+    "qa:emma-live": "npx tsx scripts/qa-emma-live.ts",
+    "qa:preference-status": "npx tsx scripts/qa-preference-status.ts",
+    "qa:opening-needs": "npx tsx scripts/qa-opening-and-needs.ts",
+    "qa:short-replies": "npx tsx scripts/qa-short-replies.ts",
+    "qa:conditions-smoke": "npx tsx scripts/qa-conditions-smoke.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.4.0",

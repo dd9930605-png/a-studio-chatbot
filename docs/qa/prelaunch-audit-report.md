@@ -98,7 +98,7 @@ OpenAI 線上模型回覆無法在無金鑰環境窮舉；聊天理解以 produc
 
 ### C-style-unknown-dopamine dressing · medium
 - 測試輸入：dopamine dressing
-- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"了解～你提到「dopamine dressing」，我記住了 😊"}
+- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"「dopamine dressing」這點收到了。"}
 - 預期結果：至少當穿搭風格；意思不確定時應追問 clarification，而不是當離題或假裝定義
 - 可能原因：SHORT_STYLE_TERMS 沒有這個詞。正式自由聊天不走 validateChatInput，所以 API 不會擋；但也沒有 clarification。
 - 檔案／函式：src/lib/aiResponses.ts SHORT_STYLE_TERMS, generateFreeChatFallbackReply
@@ -106,7 +106,7 @@ OpenAI 線上模型回覆無法在無金鑰環境窮舉；聊天理解以 produc
 
 ### C-style-unknown-gorpcore · medium
 - 測試輸入：gorpcore
-- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"了解～你提到「gorpcore」，我記住了 😊"}
+- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"「gorpcore」這點收到了。"}
 - 預期結果：至少當穿搭風格；意思不確定時應追問 clarification，而不是當離題或假裝定義
 - 可能原因：SHORT_STYLE_TERMS 沒有這個詞。正式自由聊天不走 validateChatInput，所以 API 不會擋；但也沒有 clarification。
 - 檔案／函式：src/lib/aiResponses.ts SHORT_STYLE_TERMS, generateFreeChatFallbackReply
@@ -114,7 +114,7 @@ OpenAI 線上模型回覆無法在無金鑰環境窮舉；聊天理解以 produc
 
 ### C-style-unknown-normcore · medium
 - 測試輸入：normcore
-- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"了解～你提到「normcore」，我記住了 😊"}
+- 實際結果：{"off":false,"relevant":false,"prefs":{"likes":[],"styles":[]},"fallback":"「normcore」這點收到了。"}
 - 預期結果：至少當穿搭風格；意思不確定時應追問 clarification，而不是當離題或假裝定義
 - 可能原因：SHORT_STYLE_TERMS 沒有這個詞。正式自由聊天不走 validateChatInput，所以 API 不會擋；但也沒有 clarification。
 - 檔案／函式：src/lib/aiResponses.ts SHORT_STYLE_TERMS, generateFreeChatFallbackReply
@@ -140,9 +140,9 @@ OpenAI 線上模型回覆無法在無金鑰環境窮舉；聊天理解以 produc
 
 ### B-tie-bias · low
 - 測試輸入：4000 empty-preference surprise draws
-- 實際結果：{"F1":431,"M4":448,"F4":441,"F3":467,"M3":455,"F2":423,"M2":448,"M5":431,"M6":456}
+- 實際結果：{"F1":418,"F4":418,"F2":463,"M5":444,"M3":459,"M4":457,"M2":440,"F3":433,"M6":468}
 - 預期結果：分散在候選池
-- 可能原因：max/min=1.10
+- 可能原因：max/min=1.12
 - 檔案／函式：src/lib/chatPreferences.ts pickRandom
 - 建議修法：（audit 輪不改 production）
 
@@ -163,9 +163,9 @@ OpenAI 線上模型回覆無法在無金鑰環境窮舉；聊天理解以 produc
 - 建議修法：（audit 輪不改 production）
 
 ### J-pro-once · low
-- 測試輸入：PRO High CTA
-- 實際結果：triggeredOnce 後不再插入
-- 預期結果：第 2 則只發生一次
+- 測試輸入：PRO High auto-open
+- 實際結果：triggeredOnce 後不再自動開啟
+- 預期結果：第 2 則自動顯示一次
 - 可能原因：
 - 檔案／函式：src/components/ChatInterface.tsx
 - 建議修法：（audit 輪不改 production）
