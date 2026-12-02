@@ -308,6 +308,28 @@ export type CatalogCorrectionRule = 'brown' | 'skirt' | 'light' | 'dark';
 type AnthropomorphismLevel = 'high' | 'low';
 
 /**
+ * 僅在使用者明確詢問網站現有／可選／庫存色系時為 true。
+ * 顏色偏好、適配、不知道選什麼色等應走正常 GPT／偏好辨識，不觸發固定色系捷徑。
+ */
+export function isCatalogColorInventoryQuestion(input: string): boolean {
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+
+  // 偏好、適配、開放式顏色討論：不走捷徑
+  if (
+    /適合|喜歡|不喜歡|都可以|都行|沒差|無所謂|隨便|不知道什麼色|什麼顏色適合|該穿什麼色|哪個色.*適合|哪種色.*適合/.test(
+      trimmed,
+    )
+  ) {
+    return false;
+  }
+
+  return /有哪些色|有哪些顏色|還有什麼色|還有什麼顏色|商品顏色|現有.*色系|現有.*顏色|顏色有哪些|色系有哪些|庫存.*色|網站.*色系|網站.*顏色|可以選的色|可選.*色|有什麼顏色可以選|有什麼色系/.test(
+    trimmed,
+  );
+}
+
+/**
  * 使用者詢問現有色系時的固定回覆。高低擬人化列出相同的色系，只有措辭不同。
  */
 export function catalogColorListReply(anthropomorphism: AnthropomorphismLevel): string {

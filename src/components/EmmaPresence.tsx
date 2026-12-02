@@ -15,11 +15,20 @@ const EMMA_STATE_IMAGES: Record<EmmaPresenceState, string> = {
   responding: '/images/avatars/emma-states/responding.webp',
 };
 
+const EMMA_STATE_CAPTIONS: Record<EmmaPresenceState, string> = {
+  idle: 'Emma｜AI 穿搭顧問',
+  listening: 'Emma 正在聆聽…',
+  thinking: 'Emma 正在思考…',
+  responding: 'Emma 正在回應…',
+};
+
 export function EmmaPresence({ state }: EmmaPresenceProps) {
+  const caption = EMMA_STATE_CAPTIONS[state];
+
   return (
     <aside
       role="img"
-      aria-label="Emma，AI 穿搭顧問"
+      aria-label={caption}
       data-testid="emma-presence"
       data-emma-state={state}
       className="relative h-80 overflow-hidden bg-stone-100 lg:h-auto lg:min-h-[42rem]"
@@ -44,8 +53,15 @@ export function EmmaPresence({ state }: EmmaPresenceProps) {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-stone-950/65 via-stone-900/20 to-transparent"
       />
       <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-        <p className="text-xl font-semibold tracking-wide">Emma</p>
-        <p className="mt-1 text-sm text-white/90">AI 穿搭顧問</p>
+        <p
+          data-testid="emma-nameplate"
+          className="mb-2 inline-block rounded-sm border border-white/35 bg-stone-950/35 px-2 py-0.5 text-[11px] font-medium tracking-[0.14em] text-white/95"
+        >
+          A.STUDIO｜Emma
+        </p>
+        <p data-testid="emma-state-caption" className="text-lg font-semibold tracking-wide sm:text-xl">
+          {caption}
+        </p>
       </div>
     </aside>
   );

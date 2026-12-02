@@ -1768,14 +1768,16 @@ function auditProcessAndArtifacts() {
       },
     ],
     [
-      /nextUserMessageCount >= 2 && !participantData.proSummaryTriggeredOnce/.test(chatIf),
+      /shouldAutoOpenSummary/.test(chatIf) &&
+        /!participantData.proSummaryTriggeredOnce/.test(chatIf) &&
+        /onOpenSummary\('ai', updatedData\)/.test(chatIf),
       {
         status: 'PASS',
         id: 'J-pro-once',
         section: 'J',
-        input: 'PRO High CTA',
-        actual: 'triggeredOnce 後不再插入',
-        expected: '第 2 則只發生一次',
+        input: 'PRO High auto-open',
+        actual: 'triggeredOnce 後不再自動開啟',
+        expected: '第 2 則自動顯示一次',
         cause: '',
         files: 'src/components/ChatInterface.tsx',
         severity: 'low',
@@ -1783,7 +1785,8 @@ function auditProcessAndArtifacts() {
       },
     ],
     [
-      /disabled=\{!summaryUnlocked\}/.test(chatIf),
+      /!summaryUnlocked && !isHighProactivity/.test(chatIf) &&
+        /pro-summary-low-button/.test(chatIf),
       {
         status: 'PASS',
         id: 'J-low-lock',

@@ -13,7 +13,7 @@ import type { ReplySource } from '@/lib/replySource';
 import {
   PRO_SUMMARY_CTA_LABEL,
   PRO_SUMMARY_LOW_BUTTON,
-  proSummaryCtaMessage,
+  PRO_SUMMARY_LOW_HELPER,
 } from '@/lib/needSummary';
 
 interface ChatInterfaceProps {
@@ -25,7 +25,8 @@ interface ChatInterfaceProps {
   maxChatMs: number;
   elapsedMs: number;
   minUserMessages?: number;
-  onOpenSummary: (initiator: 'ai' | 'user') => void;
+  /** dataOverride：High PRO 自動開啟時帶入剛更新的對話資料，避免 React state 尚未 flush。 */
+  onOpenSummary: (initiator: 'ai' | 'user', dataOverride?: ParticipantData) => void;
   /** 低主動性使用者想進結果頁但尚未確認需求時，顯示在唯一入口旁的網站提示。 */
   summaryGateNotice?: string;
   /** 每次被擋下就加一，用來把入口捲回畫面中。 */
@@ -225,17 +226,13 @@ export function ChatInterface({
         [...participantData.chatLog, userMessage].filter((message) => message.sender === 'user').length;
       const now = new Date().toISOString();
       let proPatch: Partial<ParticipantData> = {};
+      // High PRO：第二則使用者訊息後自動開啟需求整理一次（不再插入聊天 CTA）。
+      const shouldAutoOpenSummary =
+        isHighProactivity &&
+        nextUserMessageCount >= 2 &&
+        !participantData.proSummaryTriggeredOnce;
 
-      if (isHighProactivity && nextUserMessageCount >= 2 && !participantData.proSummaryTriggeredOnce) {
-        additions.push({
-          ...createMessage(
-            'freeChat',
-            'bot',
-            proSummaryCtaMessage(condition.anthropomorphism),
-            'proSummaryCta',
-          ),
-          replySource: 'program_fixed',
-        });
+      if (shouldAutoOpenSummary) {
         proPatch = {
           proSummaryTriggeredOnce: true,
           proSummaryInitiator: 'ai',
@@ -259,12 +256,15 @@ export function ChatInterface({
       };
 
       onUpdateData(updatedData);
+      if (shouldAutoOpenSummary) {
+        onOpenSummary('ai', updatedData);
+      }
       setInputValue('');
       setIsResponding(true);
       respondingTimeoutRef.current = window.setTimeout(() => {
         setIsResponding(false);
         respondingTimeoutRef.current = null;
-      }, 1500);
+      }, 2000);
     } catch {
       setSubmitError('送出失敗，請稍後再試。');
     } finally {
@@ -370,8 +370,16 @@ export function ChatInterface({
 
       </div>
 
-      {!isHighProactivity && (
+      {(isHighProactivity ? participantData.proSummaryTriggeredOnce : true) && (
         <div ref={summaryEntryRef} className="px-4 pb-2">
+          {!isHighProactivity && (
+            <p
+              data-testid="pro-summary-low-helper"
+              className="mb-2 text-sm leading-relaxed text-slate-600"
+            >
+              {PRO_SUMMARY_LOW_HELPER}
+            </p>
+          )}
           {summaryGateNotice && (
             <p
               data-testid="pro-summary-low-gate-notice"
@@ -382,11 +390,12 @@ export function ChatInterface({
           )}
           <button
             type="button"
-            data-testid="pro-summary-low-button"
-            disabled={!summaryUnlocked}
+            data-testid={isHighProactivity ? 'pro-summary-reopen-button' : 'pro-summary-low-button'}
+            disabled={!summaryUnlocked && !isHighProactivity}
             onClick={() => {
-              if (!summaryUnlocked) return;
-              onOpenSummary('user');
+              if (!isHighProactivity && !summaryUnlocked) return;
+              // High：維持 initiator=ai，避免誤記成使用者主動發起；Low：記錄自行點選。
+              onOpenSummary(isHighProactivity ? 'ai' : 'user');
             }}
             className={`w-full rounded-lg border bg-white px-4 py-3 text-sm font-bold text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 ${
               summaryGateNotice ? 'border-slate-700 ring-2 ring-slate-400' : 'border-slate-300'

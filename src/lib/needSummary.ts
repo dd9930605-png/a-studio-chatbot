@@ -293,10 +293,20 @@ export function formatNeedSummary(summary: NeedSummary): string {
   ].join('\n');
 }
 
+/** 舊版 High PRO 聊天 CTA 按鈕文字（對話紀錄相容）。 */
 export const PRO_SUMMARY_CTA_LABEL = '查看目前需求整理';
-export const PRO_SUMMARY_LOW_BUTTON = '請 AI 整理目前需求';
-export const PRO_SUMMARY_USER_ACTION = '你點選了『請 AI 整理目前需求』';
+/** 查看／重新查看需求整理的按鈕文字（高低 PRO 共用）。 */
+export const PRO_SUMMARY_LOW_BUTTON = '查看目前需求';
+export const PRO_SUMMARY_VIEW_BUTTON = PRO_SUMMARY_LOW_BUTTON;
+export const PRO_SUMMARY_USER_ACTION = '你點選了『查看目前需求』';
+/** High PRO：自動顯示時的面板輔助說明。 */
+export const PRO_SUMMARY_AUTO_HELPER =
+  'AI 已根據目前的對話內容，自動為你整理以下需求。';
+/** Low PRO：自行查看入口旁說明。 */
+export const PRO_SUMMARY_LOW_HELPER =
+  '如需查看目前的穿搭需求，請自行點選下方按鈕。';
 
+/** 舊版 High PRO 聊天 CTA 文案（AN 語氣差；新流程改為自動開面板，不再插入此訊息）。 */
 export function proSummaryCtaMessage(anthropomorphism: 'high' | 'low'): string {
   if (anthropomorphism === 'high') {
     return '對了～我們聊到這裡，我先幫你把目前提到的需求整理好了，你可以點開確認一下 😊';
@@ -309,7 +319,7 @@ export function proSummaryGateMessage(proactivity: 'high' | 'low'): string {
   if (proactivity === 'low') {
     return '進入推薦結果前，請先完成目前需求確認。';
   }
-  return '進入推薦結果前，請先開啟對話中的『查看目前需求整理』確認目前資訊。';
+  return '進入推薦結果前，請先確認目前需求整理。';
 }
 
 export function applyProSummaryOpen(

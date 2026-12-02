@@ -1,6 +1,13 @@
 import { Condition } from '@/lib/conditions';
 import { ExperimentChatContext } from '@/lib/experimentKnowledge';
-import { messageMentionsUnavailableBottom, messageMentionsUnavailableColor, messageMentionsUnavailableStyle, CATALOG_BOTTOM_SUMMARY, CATALOG_COLOR_SUMMARY } from '@/lib/catalogBoundaries';
+import {
+  messageMentionsUnavailableBottom,
+  messageMentionsUnavailableColor,
+  messageMentionsUnavailableStyle,
+  isCatalogColorInventoryQuestion,
+  CATALOG_BOTTOM_SUMMARY,
+  CATALOG_COLOR_SUMMARY,
+} from '@/lib/catalogBoundaries';
 import { getOutfit } from '@/lib/outfits';
 import {
   extractChatPreferences,
@@ -467,11 +474,11 @@ function buildNextMissingInfoQuestion(
   return '';
 }
 
-/** 高擬人化備援回覆輪替句型，避免每則都同一個開頭；資訊量相同。 */
+/** 高擬人化備援回覆輪替句型：語氣自然、避免制式「了解～／我記住了」；資訊量與低 AN 對齊。 */
 const HIGH_ACK_VARIANTS: Array<(topic: string) => string> = [
-  (topic) => `了解～你提到「${topic}」，我記住了 😊`,
-  (topic) => `好喔，「${topic}」這點我記住了～`,
-  (topic) => `嗯嗯，你說的「${topic}」我記住了，謝謝你跟我說 😊`,
+  (topic) => `「${topic}」這點收到了。`,
+  (topic) => `好，關於「${topic}」我這邊有記下。`,
+  (topic) => `嗯，你剛說的「${topic}」，之後會一併考慮。`,
 ];
 
 /** 無 OpenAI 時的自由對話備援，不做關鍵字篩選。 */
@@ -506,7 +513,7 @@ export function generateFreeChatFallbackReply(
   if (isOffTopicForPreferences(trimmed) || isClearlyOffTopic(trimmed)) {
     return applyTone(
       condition.anthropomorphism === 'high'
-        ? '了解～不過這次我主要是幫你準備面試穿搭。我們先把穿搭需求確認完整。'
+        ? '這次我主要是幫你準備面試穿搭。我們先把穿搭需求確認完整。'
         : '本題與面試穿搭無關。請改描述風格、正式度、顏色或版型需求。',
       condition,
     );
@@ -595,8 +602,8 @@ export function generateFreeChatFallbackReply(
     );
   }
 
-  // 詢問有哪些顏色：固定回完整清單，避免模型漏列深棕／棕色
-  if (/還有什麼.*色|有哪些.*色|什麼.*顏色|商品顏色|現有.*色系|顏色有哪些/.test(trimmed)) {
+  // 僅明確詢問現有／可選／庫存色系時固定回完整清單
+  if (isCatalogColorInventoryQuestion(trimmed)) {
     return applyTone(
       appendFallbackQuestion(
         `目前網站這 12 套面試穿搭的色系包含：${CATALOG_COLOR_SUMMARY}。`,

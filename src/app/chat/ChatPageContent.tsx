@@ -27,7 +27,11 @@ import {
 } from '@/lib/chatPreferences';
 import { isExternalSurveyMode, resolveExternalSurveyUrl } from '@/lib/surveyMode';
 import { QuickPreferences, isQuickPreferencesComplete } from '@/lib/quickPreferences';
-import { applyProSummaryOpen, proSummaryGateMessage } from '@/lib/needSummary';
+import {
+  PRO_SUMMARY_AUTO_HELPER,
+  applyProSummaryOpen,
+  proSummaryGateMessage,
+} from '@/lib/needSummary';
 import { buildOpeningChatMessage, chatLogHasOpeningMessage } from '@/lib/openingMessage';
 import { buildResultContent, buildResultParagraph } from '@/lib/resultContent';
 
@@ -389,8 +393,9 @@ export default function ChatPageContent() {
     void saveParticipantData(next);
   };
 
-  const handleOpenSummary = (initiator: 'ai' | 'user') => {
-    const updated = applyProSummaryOpen(participantData, initiator);
+  const handleOpenSummary = (initiator: 'ai' | 'user', dataOverride?: ParticipantData) => {
+    const source = dataOverride ?? participantData;
+    const updated = applyProSummaryOpen(source, initiator);
     setParticipantData(updated);
     saveParticipantDraft(updated);
     setSummaryText(updated.proSummaryContent);
@@ -573,6 +578,14 @@ export default function ChatPageContent() {
               onClose={() => setSummaryOpen(false)}
             >
               <div data-testid="pro-summary-board" className="space-y-3">
+                {condition.proactivity === 'high' && (
+                  <p
+                    data-testid="pro-summary-auto-helper"
+                    className="text-sm leading-relaxed text-slate-600"
+                  >
+                    {PRO_SUMMARY_AUTO_HELPER}
+                  </p>
+                )}
                 {summaryText.split('\n').map((line) => (
                   <p
                     key={line}

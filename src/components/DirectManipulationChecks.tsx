@@ -129,8 +129,8 @@ export function DirectManipulationChecks({
           hint="回答前，請回看完整對話紀錄，特別注意剛才『目前需求整理』是怎麼出現的。"
           value={proactivity}
           onChange={setProactivity}
-          highCaption="我還沒有要求，AI 就先主動幫我整理需求。"
-          lowCaption="我要自己點選『請 AI 整理目前需求』後，AI 才開始整理。"
+          highCaption="我還沒有要求，AI 就先自動幫我整理並顯示需求。"
+          lowCaption="我要自己點選『查看目前需求』後，才看得到需求整理。"
         />
       )}
 

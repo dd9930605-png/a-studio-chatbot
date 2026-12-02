@@ -9,6 +9,7 @@ import {
   catalogColorListReply,
   catalogCorrectionReply,
   detectFalseUnavailableCatalogClaim,
+  isCatalogColorInventoryQuestion,
 } from '@/lib/catalogBoundaries';
 import { ReplySource } from '@/lib/replySource';
 import {
@@ -133,8 +134,8 @@ async function handleFreeChat(
       replySource,
     );
 
-  // 詢問現有色系：直接回完整清單，避免模型漏列深棕／棕色
-  if (/還有什麼.*色|有哪些.*色|什麼.*顏色|商品顏色|現有.*色系|顏色有哪些/.test(trimmedInput)) {
+  // 僅明確詢問現有／可選／庫存色系時走捷徑；偏好與適配問題交 GPT
+  if (isCatalogColorInventoryQuestion(trimmedInput)) {
     return {
       relevant: true,
       reply: catalogColorListReply(condition.anthropomorphism),

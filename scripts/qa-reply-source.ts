@@ -290,6 +290,14 @@ async function main(): Promise<void> {
       assert.equal(shortcut.reply, catalogColorListReply(level));
       assert.equal(modelCalls, callsBeforeShortcut, 'colour shortcut must not call the model');
 
+      scripted = modelReply(level === 'high' ? '深色這個方向我記下來囉～' : '已納入條件：深色系。');
+      const notShortcut = await chat(id, '不知道什麼顏色適合面試');
+      assert.notEqual(
+        notShortcut.replySource,
+        'color_shortcut',
+        'preference / suitability colour questions must not hit the inventory shortcut',
+      );
+
       scripted = completion('這不是 JSON');
       const unparsable = await chat(id, '我喜歡深色');
       assert.equal(unparsable.replySource, 'parse_error');
@@ -362,7 +370,7 @@ function checkExport(): void {
     }),
     message('user', '有哪些顏色'),
     message('bot', catalogColorListReply('low'), { replySource: 'color_shortcut' }),
-    message('system', '你點選了『請 AI 整理目前需求』', { kind: 'proSummaryUserAction' }),
+    message('system', '你點選了『查看目前需求』', { kind: 'proSummaryUserAction' }),
     message('user', '褲子寬鬆一點'),
     message('bot', '備援回覆一', { replySource: 'api_error' }),
     message('bot', '備援回覆二', { replySource: 'parse_error' }),

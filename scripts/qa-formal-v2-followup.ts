@@ -190,7 +190,8 @@ for (const [a, b, factor] of pairs) {
       assert.doesNotMatch(aReply, /[？?]/);
     }
   } else if (factor === 'AN') {
-    assert.match(aReply, /我記住了/);
+    assert.match(aReply, /收到了|有記下|一併考慮/);
+    assert.doesNotMatch(aReply, /了解～|我記住了/);
     assert.match(bReply, /^已記錄：/);
     assert.doesNotMatch(bReply.replace(/「[^」]*」/g, ''), /我/);
     assert.doesNotMatch(aReply, /[？?]/);
