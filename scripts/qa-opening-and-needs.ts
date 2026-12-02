@@ -42,7 +42,7 @@ import { buildOpeningChatMessage, chatLogHasOpeningMessage } from '../src/lib/op
 {
   assert.equal(
     expandShortPreferenceReply('專業吧。', '你想給面試官什麼樣的感覺呢？比如說專業、親和或是俐落自信？'),
-    '希望呈現專業穩重',
+    '希望給人的感覺偏專業穩重',
   );
   assert.equal(
     expandShortPreferenceReply('黑色。', '那你對顏色有沒有偏好呢？'),

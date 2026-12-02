@@ -124,12 +124,12 @@ for (const phrase of LOW_AN_BANNED_PHRASES) {
   assert.ok(lowPrompt.includes(`「${phrase}」`), `banned phrase missing from low prompt: ${phrase}`);
 }
 assert.doesNotMatch(highPrompt, /禁用人際互動用語/);
-assert.match(highPrompt, /禁止\*\*固定結構「表示認同 → 說明 → 詢問下一個偏好」/);
-assert.match(highPrompt, /風格示範（學習語氣與節奏/);
-assert.match(highPrompt, /示範 A（打招呼）/);
-assert.match(highPrompt, /示範 F（資訊已足夠）/);
+assert.match(highPrompt, /不要老是「先安慰／附和 → 再問下一個穿搭問題」/);
+assert.match(highPrompt, /風格示範（學語氣/);
+assert.match(highPrompt, /示範 A：/);
+assert.match(highPrompt, /示範 F（資訊夠/);
 assert.match(highPrompt, /聊天室第一則訊息已經自我介紹過/);
-assert.match(highPrompt, /禁止\*\*一次列出選項|一次列出選項/);
+assert.match(highPrompt, /不要列「專業、親和或俐落」/);
 assert.match(highPrompt, /不可因比較擬人化而多給任務資訊/);
 assert.doesNotMatch(highPrompt, /先用一小句接住|只佔一小句/);
 assert.doesNotMatch(highPrompt, /面試前會緊張很正常啦～深色這個方向我記下來囉/);

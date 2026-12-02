@@ -1,7 +1,6 @@
 /**
- * 把「專業吧」「黑色」這類承接上一則顧問問題的短答，
- * 還原成可供既有擷取規則理解的完整偏好句。
- * 不改加扣分公式；只補齊短答與前文的連結。
+ * 把承接上一則顧問問題的短答，還原成可供既有擷取規則理解的句子。
+ * 不改加扣分公式；歧義時不猜測正負偏好。
  */
 import { ChatMessage } from '@/lib/dataRecorder';
 
@@ -16,6 +15,8 @@ export type PreferenceTopic =
 const COLOR_TOKEN =
   '黑色|白色|米白|米色|灰色|深灰|藍色|淺藍|深藍|棕色|咖啡色|深棕|深色|淺色|中性色';
 
+const PARTICLE_TAIL = /[吧喔哦耶呀啦呢啊哈～~]+$/;
+
 export function detectBotPreferenceTopic(botMessage: string): PreferenceTopic {
   const text = botMessage.trim();
   if (!text) return 'unknown';
@@ -25,6 +26,15 @@ export function detectBotPreferenceTopic(botMessage: string): PreferenceTopic {
   if (/正式程度|太正式|正式一點|正式感|不要太正式/.test(text)) return 'formality';
   if (/印象|感覺|給人|專業|親和|俐落|簡約|穩重/.test(text)) return 'impression';
   return 'unknown';
+}
+
+/** 上一則同時問「喜歡」與「避開／不要」時，短答不可直接猜正負向。 */
+export function isAmbiguousPolarityQuestion(botMessage: string): boolean {
+  const text = botMessage.trim();
+  if (!text) return false;
+  const asksLike = /喜歡|偏好|想要|中意/.test(text);
+  const asksAvoid = /避開|避免|不喜歡|不要的|不想要|想避開/.test(text);
+  return asksLike && asksAvoid;
 }
 
 function lastBotMessageBefore(
@@ -40,68 +50,141 @@ function lastBotMessageBefore(
   return '';
 }
 
+function normalizeColloquialColor(token: string): string | null {
+  const map: Record<string, string> = {
+    黑的: '黑色',
+    白的: '白色',
+    灰的: '灰色',
+    深的: '深色',
+    淺的: '淺色',
+    黑: '黑色',
+    白: '白色',
+  };
+  if (map[token]) return map[token];
+  if (new RegExp(`^(?:${COLOR_TOKEN})$`).test(token)) return token;
+  return null;
+}
+
+function stripSpeechParticles(text: string): string {
+  return text
+    .replace(/[。．\.！!？?\s]/g, '')
+    .replace(PARTICLE_TAIL, '')
+    .replace(/的$/g, ''); // 白的 → 白；再交給 colloquial map；黑色的 → 黑色
+}
+
+export interface AmbiguousShortReply {
+  userMessage: string;
+  previousBotMessage: string;
+  mentioned: string;
+  topic: PreferenceTopic;
+}
+
 /**
- * 若短答明顯是在回答上一則顧問問題，補上偏好動詞／完整標籤；
- * 否則原樣回傳，讓既有擷取規則自行處理。
+ * 若短答明顯是在回答上一則顧問問題，補上偏好動詞／完整標籤。
+ * 上一則問題正負向並存時：不改寫、不寫入偏好（由呼叫端提示 GPT 確認）。
  */
 export function expandShortPreferenceReply(userMessage: string, previousBotMessage: string): string {
   const trimmed = userMessage.trim();
   if (!trimmed) return trimmed;
 
-  // 已有明確偏好語言或夠長的描述，不改寫
   if (trimmed.length > 24) return trimmed;
   if (/喜歡|不喜歡|想要|不想|不要|偏好|希望呈現|希望正式|太正式/.test(trimmed) && trimmed.length > 8) {
     return trimmed;
   }
-  if (/不知道|沒想法|都可以|都行|沒差|隨便|無所謂/.test(trimmed)) {
+  if (/不知道|沒想法|都可以|都行|沒差|隨便|無所謂|你決定|你幫我|幫我選|你看/.test(trimmed)) {
+    return trimmed;
+  }
+  // 「還是白色好了」：明確改選，可還原成喜歡
+  const switchColor = trimmed.match(
+    new RegExp(`還是\\s*(${COLOR_TOKEN}|白的|黑的|深的|淺的)\\s*好了`),
+  );
+  if (switchColor) {
+    const color = normalizeColloquialColor(stripSpeechParticles(switchColor[1])) ?? switchColor[1];
+    return `喜歡${color}`;
+  }
+  if (/說錯|講錯|改成/.test(trimmed) && trimmed.length > 4 && !/(黑|白|灰|深|淺|色)/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/不要.+了/.test(trimmed) && trimmed.length > 4) {
     return trimmed;
   }
 
   const topic = detectBotPreferenceTopic(previousBotMessage);
-  const bare = trimmed.replace(/[。．\.！!？?\s]/g, '');
+  const bare = stripSpeechParticles(trimmed);
 
-  const colorMatch = bare.match(new RegExp(`^(${COLOR_TOKEN})$`));
-  if (colorMatch && (topic === 'color' || topic === 'unknown' || topic === 'impression')) {
-    return `喜歡${colorMatch[1]}`;
+  // 明確否定色／物：保留原句讓既有負向規則處理
+  if (/^(不要|不想要|不喜歡|別)(再)?/.test(bare)) {
+    return trimmed;
   }
 
-  if (/^(不要|不想要|不喜歡)?(太)?正式(一點|一點的|的)?(就好|即可)?$/.test(bare)) {
-    if (bare.includes('不要') || bare.includes('不想') || bare.includes('不喜歡')) {
-      return '不要太正式';
+  const color = normalizeColloquialColor(bare);
+  if (color) {
+    if (isAmbiguousPolarityQuestion(previousBotMessage)) {
+      // 不猜測：維持原句，偏好擷取不會寫入喜歡／不喜歡
+      return trimmed;
     }
+    if (topic === 'color' || topic === 'unknown') {
+      return `喜歡${color}`;
+    }
+  }
+
+  if (/^(不要|不想要|不喜歡)?(太)?正式(一點|點|些)?(就好|即可)?$/.test(bare)) {
+    if (/不要|不想|不喜歡/.test(bare)) return '不要太正式';
     return '希望正式一點';
   }
   if (/^(適中|中等|普通)(就好|即可)?$/.test(bare)) {
     return '正式程度適中';
   }
 
-  if (/^(專業|專業穩重|穩重)(吧|喔|呀|啦|～|~)?$/.test(bare)) {
-    return '希望呈現專業穩重';
+  // 印象短答：用「感覺／形象」句，降低被正式度關鍵字誤收的機率
+  if (/^(專業|專業穩重|穩重)(一點|點)?$/.test(bare)) {
+    return '希望給人的感覺偏專業穩重';
   }
-  if (/^(親和|親和自然|自然|親切)(吧|喔|呀|啦|～|~)?$/.test(bare)) {
-    return '希望呈現親和自然';
+  if (/^(親和|親和自然|自然|親切)(一點|點)?$/.test(bare)) {
+    return '希望給人的感覺偏親和自然';
   }
-  if (/^(簡約|簡約俐落|俐落|乾淨俐落)(吧|喔|呀|啦|～|~)?$/.test(bare)) {
-    return '希望呈現簡約俐落';
-  }
-
-  if (topic === 'bottom' || topic === 'unknown') {
-    if (/^(牛仔褲|牛仔)(吧|好了|好)?$/.test(bare)) return '喜歡牛仔褲';
-    if (/^(西褲|西裝褲)(吧|好了|好)?$/.test(bare)) return '喜歡西褲';
-    if (/^(寬褲)(吧|好了|好)?$/.test(bare)) return '喜歡寬褲';
-    if (/^(裙子|裙裝|及膝裙)(吧|好了|好)?$/.test(bare)) return '喜歡裙子';
-    if (/^(褲子|褲裝)(吧|好了|好)?$/.test(bare)) return '喜歡褲裝';
+  if (/^(簡約|簡約俐落|俐落|乾淨俐落)(一點|點)?$/.test(bare)) {
+    return '希望給人的感覺偏簡約俐落';
   }
 
-  if (topic === 'fit') {
-    if (/^(合身|修身|俐落)(一點|點)?$/.test(bare)) return '偏好合身一點的版型';
-    if (/^(寬鬆|寬一點)(一點|點)?$/.test(bare)) return '偏好寬鬆一點的版型';
-  }
+  if (/^(牛仔褲|牛仔)$/.test(bare)) return '喜歡牛仔褲';
+  if (/^(西褲|西裝褲)$/.test(bare)) return '喜歡西褲';
+  if (/^寬褲$/.test(bare)) return '喜歡寬褲';
+  if (/^(裙子|裙裝|及膝裙)$/.test(bare)) return '喜歡裙子';
+  if (/^(褲子|褲裝)$/.test(bare)) return '喜歡褲裝';
+  if (/^(不要|不喜歡|別)(穿)?裙子$/.test(bare) || bare === '不要裙子') return '不要裙子';
+
+  if (/^(合身|修身)(一點|點|些)?$/.test(bare)) return '偏好合身一點的版型';
+  if (/^(寬鬆|寬)(一點|點|些)?$/.test(bare)) return '偏好寬鬆一點的版型';
 
   return trimmed;
 }
 
-/** 依聊天紀錄順序，產出給偏好擷取用的使用者訊息（已還原短答）。 */
+/** 偵測「上一則雙向問句 + 本則短色詞」的歧義，供 Prompt／狀態使用。 */
+export function detectAmbiguousShortReplies(
+  chatLog: Array<Pick<ChatMessage, 'sender' | 'message' | 'kind'>>,
+): AmbiguousShortReply[] {
+  const found: AmbiguousShortReply[] = [];
+  for (let index = 0; index < chatLog.length; index += 1) {
+    const entry = chatLog[index];
+    if (!entry || entry.sender !== 'user') continue;
+    const previousBot = lastBotMessageBefore(chatLog, index);
+    if (!isAmbiguousPolarityQuestion(previousBot)) continue;
+    const bare = stripSpeechParticles(entry.message.trim());
+    const color = normalizeColloquialColor(bare);
+    if (!color) continue;
+    // 已有明確正負向就不算歧義
+    if (/喜歡|不喜歡|不要|想要|避開/.test(entry.message)) continue;
+    found.push({
+      userMessage: entry.message,
+      previousBotMessage: previousBot,
+      mentioned: color,
+      topic: 'color',
+    });
+  }
+  return found;
+}
+
 export function contextualizeUserMessagesForPreferences(
   chatLog: Array<Pick<ChatMessage, 'sender' | 'message' | 'kind'>>,
 ): string[] {

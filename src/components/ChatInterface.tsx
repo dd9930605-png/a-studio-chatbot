@@ -187,6 +187,11 @@ export function ChatInterface({
               preferenceColor: participantData.preferenceColor,
             },
             userMessages,
+            recentChatLog: logForPreferences.map((message) => ({
+              sender: message.sender,
+              message: message.message,
+              kind: message.kind,
+            })),
           },
           condition: {
             conditionId: condition.conditionId,

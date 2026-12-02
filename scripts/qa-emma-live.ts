@@ -13,6 +13,9 @@ import { extractChatPreferences } from '../src/lib/chatPreferences';
 
 const SCENARIOS: Array<{ name: string; turns: string[] }> = [
   { name: '模糊開場', turns: ['不知道穿什麼。'] },
+  { name: '餓與無聊短暫離題', turns: ['肚子有點餓，也好無聊。'] },
+  { name: '單向顏色短答', turns: ['黑色吧。'] }, // 需搭配 bot 只問喜歡；腳本無 bot 中控，僅看模型
+  { name: '你決定', turns: ['其他都沒想法，你決定就好。'] },
   { name: '明確表達緊張', turns: ['我下週要面試，有點緊張', '主要是怕穿太正式'] },
   { name: '工作忙碌＋休閒穿搭', turns: ['最近工作超忙', '我平常都穿休閒的', '我不太喜歡太正式的西裝'] },
   { name: '短暫離題', turns: ['我晚餐在想要吃什麼', '好啦，面試要穿深色可以嗎'] },

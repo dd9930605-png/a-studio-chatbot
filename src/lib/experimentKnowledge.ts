@@ -13,6 +13,7 @@ import {
 import {
   buildCatalogBoundaryPromptBlock,
 } from '@/lib/catalogBoundaries';
+import { ChatMessage } from '@/lib/dataRecorder';
 import { QuickPreferences } from '@/lib/quickPreferences';
 import { buildPreferenceStatusPromptBlock } from '@/lib/preferenceStatus';
 
@@ -27,6 +28,8 @@ export interface ExperimentChatContext {
   quickPreferences?: QuickPreferences;
   /** 截至本輪的使用者訊息（含本則），供背景狀態判斷。 */
   userMessages?: string[];
+  /** 含開場與本則的對話（供歧義短答偵測）。 */
+  recentChatLog?: Array<{ sender: 'user' | 'bot' | 'system'; message: string; kind?: string }>;
 }
 
 function formatOutfitLine(outfitId: string): string {
@@ -71,6 +74,9 @@ function buildPreferenceTransitionBlock(
     },
     chatPreferences: preferences ?? emptyChatPreferences(),
     userMessages: context.userMessages ?? [],
+    chatLog: context.recentChatLog as
+      | Array<{ sender: 'user' | 'bot' | 'system'; message: string; kind?: ChatMessage['kind'] }>
+      | undefined,
   });
 
   if (!preferences || !hasExplicitPreferences(preferences)) {
@@ -180,7 +186,7 @@ export function buildExperimentKnowledgeBlock(
 - 這是一個「韓系服飾網站 AI 穿搭顧問」的**模擬面試穿搭**實驗；使用者假想自己要去面試，**沒有真實的公司或職缺**。
 - 使用者剛瀏覽了 12 套面試穿搭（Look 1–12），並選了${categoryLabel}類別。
 - 你的任務是協助使用者釐清**面試穿著**需求，不是約會、聚餐、旅遊或其他場合。
-- 若使用者提到非面試場合，請先自然回應對方提到的內容，再帶回「面試穿搭」討論。
+- 若使用者提到非面試場合：可先自然承接；短暫離題不必立刻打斷，持續偏離時再帶回「面試穿搭」。
 - **禁止**追問公司名稱、新創或傳產、產業類型等現實求職資訊；只談穿著印象與偏好即可。
 
 ${buildFinalOutfitAlignmentBlock(context)}

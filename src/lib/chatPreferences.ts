@@ -477,6 +477,8 @@ export function extractChatPreferences(userMessages: string[]): ChatPreferences 
         wantsLessFormal = true;
         wantsFormal = false;
       } else if (
+        // 「希望給人的感覺偏專業」是形象，不是正式度；避免短答還原後誤寫入 wantsFormal。
+        !/(給人的感覺|希望呈現|面試形象|什麼感覺)/.test(scoped) &&
         FORMAL_MARKERS.some((marker) => scoped.includes(marker)) &&
         !acceptOnly &&
         !softNeg &&

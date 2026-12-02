@@ -9,6 +9,8 @@ import {
   formatPreferencesSummary,
   hasExplicitPreferences,
 } from '@/lib/chatPreferences';
+import { detectAmbiguousShortReplies } from '@/lib/contextualPreferences';
+import { ChatMessage } from '@/lib/dataRecorder';
 import { extractExplicitChatNeeds } from '@/lib/needSummary';
 import {
   QuickColor,
@@ -27,6 +29,8 @@ export interface PreferenceStatusInput {
   quick: QuickPreferences;
   chatPreferences: ChatPreferences;
   userMessages: string[];
+  /** 可選：用於偵測「喜歡或避開」雙向問句後的短答歧義 */
+  chatLog?: Array<Pick<ChatMessage, 'sender' | 'message' | 'kind'>>;
 }
 
 export interface PreferenceStatusSnapshot {
@@ -69,6 +73,13 @@ function statusLabel(status: PreferenceFieldStatus): string {
 export function userSaidNoMorePreferences(userMessages: string[]): boolean {
   return userMessages.some((message) =>
     /沒有其他偏好|沒有特別偏好|沒別的了|沒有了|這樣就好|沒有其他/.test(message),
+  );
+}
+
+/** 使用者把決定權交給顧問（不是具體偏好）。 */
+export function userDeferredToAdvisor(userMessages: string[]): boolean {
+  return userMessages.some((message) =>
+    /你決定|你幫我決定|幫我選|你看著辦|剩下的交給你/.test(message),
   );
 }
 
@@ -182,8 +193,9 @@ export function buildPreferenceStatusSnapshot(input: PreferenceStatusInput): Pre
   const preferences = input.chatPreferences ?? emptyChatPreferences();
   const chatNeeds = extractExplicitChatNeeds(input.userMessages);
   const noMore = userSaidNoMorePreferences(input.userMessages);
+  const deferred = userDeferredToAdvisor(input.userMessages);
   const chatHasScorablePreferences = hasExplicitPreferences(preferences);
-  const dialogueInfoSufficient = chatHasScorablePreferences || noMore;
+  const dialogueInfoSufficient = chatHasScorablePreferences || noMore || deferred;
 
   return {
     quickFormality: quickFieldStatus(input.quick.preferenceFormality),
@@ -285,7 +297,15 @@ ${special.length > 0 ? `- 特殊限制：${special.join('；')}` : '- 特殊限�
 ${snapshot.modifiedCore.length > 0 ? `- 後續修改或否定：\n${snapshot.modifiedCore.map((line) => `  - ${line}`).join('\n')}` : '- 後續修改或否定：無'}
 ${snapshot.dailyHabitNotes.length > 0 ? `- 日常穿搭習慣（僅生活背景，**不要**直接當成這次面試穿搭的確定偏好）：${snapshot.dailyHabitNotes.join('／')}` : '- 日常穿搭習慣：無單獨描述'}
 
-#### 對話決策規則（高低擬人化相同）
+${input.chatLog && detectAmbiguousShortReplies(input.chatLog).length > 0 ? `#### 待確認的歧義短答（確認前不要寫入正負偏好）
+${detectAmbiguousShortReplies(input.chatLog)
+  .map(
+    (item) =>
+      `- 使用者回「${item.userMessage.trim()}」，提到「${item.mentioned}」，但上一則同時問了喜歡與避開。請用一句話自然確認是喜歡還是想避開；確認前不要說「那就不考慮／那就選這個」。`,
+  )
+  .join('\n')}
+` : ''}#### 對話決策規則（高低擬人化相同）
+- 一次只問一個面向；**不要**在同一則同時問「喜歡什麼」與「想避開什麼」，以免短答產生歧義。
 - ${decision}
 - 任務是透過聊天逐漸了解使用者，不是完成問卷；已確認的資訊不要重複確認。
 - 使用者只描述平常／平時／日常穿搭時，先當生活背景承接；若要連結到面試，需對方自己說面試也要這樣，或你之後再自然確認，不要立刻寫成確定面試偏好。
