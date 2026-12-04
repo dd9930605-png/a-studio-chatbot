@@ -303,9 +303,12 @@ export function messageMentionsUnavailableStyle(message: string): boolean {
   return UNAVAILABLE_STYLE_TERMS.some((term) => message.includes(term));
 }
 
-export type CatalogCorrectionRule = 'brown' | 'skirt' | 'light' | 'dark';
+export type CatalogCorrectionRule = 'brown' | 'skirt' | 'light' | 'dark' | 'black_pants';
 
 type AnthropomorphismLevel = 'high' | 'low';
+
+/** 男性池現貨含黑色下裝的說明（M2 黑色工裝寬褲、M5 黑色寬褲）；不含灰色西褲。 */
+export const CATALOG_BLACK_PANTS_SUMMARY = '黑色工裝寬褲、黑色寬褲';
 
 /**
  * 僅在使用者明確詢問網站現有／可選／庫存色系時為 true。
@@ -330,6 +333,25 @@ export function isCatalogColorInventoryQuestion(input: string): boolean {
 }
 
 /**
+ * 明確詢問「有沒有黑色褲子」時為 true（含「有嬤」等口誤）。
+ * 僅回答庫存事實，不把詢問寫成喜歡黑色褲子。
+ */
+export function isCatalogBlackPantsInventoryQuestion(input: string): boolean {
+  const trimmed = input
+    .trim()
+    .replace(/嬤/g, '嗎')
+    .replace(/麽/g, '麼');
+  if (!trimmed) return false;
+  // 明確偏好句交給正常偏好辨識，不走路徑捷徑
+  if (/喜歡|想要|想穿|偏好|不要|不喜歡/.test(trimmed) && !/有沒有|有嗎|有麼|有沒/.test(trimmed)) {
+    return false;
+  }
+  const asksExistence = /有沒有|有嗎|有麼|有沒|嗎$/.test(trimmed);
+  const mentionsBlackPants = /黑(?:色)?(?:的)?(?:西|寬|工裝)?褲/.test(trimmed);
+  return asksExistence && mentionsBlackPants;
+}
+
+/**
  * 使用者詢問現有色系時的固定回覆。高低擬人化列出相同的色系，只有措辭不同。
  */
 export function catalogColorListReply(anthropomorphism: AnthropomorphismLevel): string {
@@ -337,6 +359,16 @@ export function catalogColorListReply(anthropomorphism: AnthropomorphismLevel): 
     return `目前我們網站這 12 套面試穿搭有這些色系喔：${CATALOG_COLOR_SUMMARY}。`;
   }
   return `網站現有 12 套面試穿搭的色系：${CATALOG_COLOR_SUMMARY}。`;
+}
+
+/** 詢問黑色褲子庫存時的固定回覆；高低 AN 事實相同，不寫入偏好。 */
+export function catalogBlackPantsInventoryReply(
+  anthropomorphism: AnthropomorphismLevel,
+): string {
+  if (anthropomorphism === 'high') {
+    return `有的喔，我們網站有黑色褲子，像是${CATALOG_BLACK_PANTS_SUMMARY}我都可以陪你看。`;
+  }
+  return `本網站有黑色褲子（例如${CATALOG_BLACK_PANTS_SUMMARY}）。`;
 }
 
 /**
@@ -361,6 +393,11 @@ const CATALOG_CORRECTION_REPLIES: Record<
   dark: {
     high: '我們網站有深色系的單品喔，像是黑色、深灰、深藍、深棕，可以往這個色系聊面試穿搭。你對深色的偏好我記下來了～',
     low: '本網站有深色系單品（例如黑色、深灰、深藍、深棕），可從此色系討論面試穿搭。已納入條件：深色偏好。',
+  },
+  // 僅更正庫存事實；詢問「有沒有」不應被寫成已記下喜歡黑色褲子。
+  black_pants: {
+    high: `有的喔，我們網站有黑色褲子，像是${CATALOG_BLACK_PANTS_SUMMARY}我都可以陪你看。`,
+    low: `本網站有黑色褲子（例如${CATALOG_BLACK_PANTS_SUMMARY}）。`,
   },
 };
 
@@ -414,6 +451,12 @@ const CATALOG_CLAIM_RULES: CatalogClaimRule[] = [
   { rule: 'skirt', userTerm: /裙/, replyTerm: '(?:及膝裙|裙子|裙裝)' },
   { rule: 'light', userTerm: /淺色/, replyTerm: '淺色' },
   { rule: 'dark', userTerm: /深色/, replyTerm: '深色' },
+  {
+    rule: 'black_pants',
+    userTerm: /黑(?:色)?(?:的)?(?:西|寬|工裝)?褲/,
+    // 含「黑色的褲子／黑色褲子／黑褲」等否定說法
+    replyTerm: '(?:黑色(?:的)?(?:西|寬|工裝)?褲子?|黑褲子?)',
+  },
 ];
 
 interface ClaimMatchers {
@@ -449,7 +492,8 @@ function isStatementAboutSite(prefix: string, rule: CatalogCorrectionRule): bool
   ) {
     return false;
   }
-  if (rule !== 'skirt' && SPECIFIC_GARMENT.test(prefix)) return false;
+  // black_pants／skirt：主題本身就是褲或裙，允許品名出現在「沒有」之前。
+  if (rule !== 'skirt' && rule !== 'black_pants' && SPECIFIC_GARMENT.test(prefix)) return false;
   return true;
 }
 

@@ -6,9 +6,11 @@ import { Condition } from '@/lib/conditions';
 import { ExperimentChatContext, buildExperimentKnowledgeBlock } from '@/lib/experimentKnowledge';
 import {
   CatalogCorrectionRule,
+  catalogBlackPantsInventoryReply,
   catalogColorListReply,
   catalogCorrectionReply,
   detectFalseUnavailableCatalogClaim,
+  isCatalogBlackPantsInventoryQuestion,
   isCatalogColorInventoryQuestion,
 } from '@/lib/catalogBoundaries';
 import { ReplySource } from '@/lib/replySource';
@@ -141,6 +143,16 @@ async function handleFreeChat(
       reply: catalogColorListReply(condition.anthropomorphism),
       source: 'fallback',
       replySource: 'color_shortcut',
+    };
+  }
+
+  // 明確詢問有沒有黑色褲子：高低 AN 回相同庫存事實，避免誤稱沒有
+  if (isCatalogBlackPantsInventoryQuestion(trimmedInput)) {
+    return {
+      relevant: true,
+      reply: catalogBlackPantsInventoryReply(condition.anthropomorphism),
+      source: 'fallback',
+      replySource: 'program_fixed',
     };
   }
 

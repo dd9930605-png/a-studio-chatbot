@@ -76,6 +76,9 @@ const mustCorrect: Array<[user: string, reply: string, rule: CatalogCorrectionRu
   ['我喜歡深色', '深色系目前無庫存。', 'dark'],
   ['我喜歡深色', '查無深色系商品。', 'dark'],
   ['我喜歡深色', '本網站沒有深色。', 'dark'],
+  ['黑色褲子有嬤', '目前沒有黑色褲子喔', 'black_pants'],
+  ['有沒有黑色褲子', '我們網站沒有黑色的褲子', 'black_pants'],
+  ['黑色褲子有嗎', '黑色褲子的話目前沒有', 'black_pants'],
 ];
 
 for (const [user, reply] of mustKeep) {
@@ -100,13 +103,14 @@ console.log(
 
 const EMOJI = /[\u2600-\u27BF]|[\uD83C-\uD83E][\uDC00-\uDFFF]/;
 const PARTICLES = /[～~喔呢啦耶囉嘛吧]/;
-const RULES: CatalogCorrectionRule[] = ['brown', 'skirt', 'light', 'dark'];
+const RULES: CatalogCorrectionRule[] = ['brown', 'skirt', 'light', 'dark', 'black_pants'];
 /** 每條規則高低兩版都必須帶到的商品資訊。 */
 const RULE_FACTS: Record<CatalogCorrectionRule, string[]> = {
   brown: ['咖啡色', '深棕', '棕色', '穩重', '柔和'],
   skirt: ['及膝裙', '裙裝方案', '專業俐落', '柔和親和'],
   light: ['淺色系', '白色', '米白', '淺藍'],
   dark: ['深色系', '黑色', '深灰', '深藍', '深棕'],
+  black_pants: ['黑色工裝寬褲', '黑色寬褲'],
 };
 
 function assertLowVoice(text: string, label: string): void {
