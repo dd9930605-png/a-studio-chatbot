@@ -61,6 +61,9 @@ const cases: Case[] = [
   { name: '我剛說錯了', bot: likeOnly, user: '我剛說錯了', expectNoPrefs: true },
   { name: '不要黑色了', bot: likeOnly, user: '不要黑色了', expectDisliked: ['black'] },
   { name: '還是白色好了', bot: likeOnly, user: '還是白色好了', expectExpand: /喜歡白色/, expectLiked: ['white'] },
+  { name: '灰色好了', bot: likeOnly, user: '灰色好了', expectExpand: /喜歡灰色/, expectLiked: ['gray'] },
+  { name: '帥一點吧', bot: impressionQ, user: '帥一點吧', expectExpand: /感覺偏簡約俐落/ },
+  { name: '輕鬆', bot: formalQ, user: '輕鬆', expectExpand: /不要太正式/ },
   {
     name: 'dual-黑色吧-ambiguous',
     bot: dual,

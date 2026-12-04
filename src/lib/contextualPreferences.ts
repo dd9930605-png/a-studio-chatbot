@@ -23,8 +23,14 @@ export function detectBotPreferenceTopic(botMessage: string): PreferenceTopic {
   if (/下裝|牛仔褲|西褲|寬褲|裙子|裙裝|褲裝/.test(text)) return 'bottom';
   if (/版型|合身|寬鬆|oversized|修身/.test(text)) return 'fit';
   if (/顏色|色系|深色|淺色|黑白|什麼色/.test(text)) return 'color';
-  if (/正式程度|太正式|正式一點|正式感|不要太正式/.test(text)) return 'formality';
-  if (/印象|感覺|給人|專業|親和|俐落|簡約|穩重/.test(text)) return 'impression';
+  if (
+    /正式程度|太正式|正式一點|正式感|不要太正式|偏正式|正式還是|還是輕鬆|輕鬆還是|正式或輕鬆|輕鬆或正式/.test(
+      text,
+    )
+  ) {
+    return 'formality';
+  }
+  if (/印象|感覺|給人|專業|親和|俐落|簡約|穩重|帥|帥氣/.test(text)) return 'impression';
   return 'unknown';
 }
 
@@ -94,9 +100,9 @@ export function expandShortPreferenceReply(userMessage: string, previousBotMessa
   if (/不知道|沒想法|都可以|都行|沒差|隨便|無所謂|你決定|你幫我|幫我選|你看/.test(trimmed)) {
     return trimmed;
   }
-  // 「還是白色好了」：明確改選，可還原成喜歡
+  // 「還是白色好了」／「灰色好了」：明確改選或選定，可還原成喜歡
   const switchColor = trimmed.match(
-    new RegExp(`還是\\s*(${COLOR_TOKEN}|白的|黑的|深的|淺的)\\s*好了`),
+    new RegExp(`(?:還是\\s*)?(${COLOR_TOKEN}|白的|黑的|灰的|深的|淺的)\\s*好了`),
   );
   if (switchColor) {
     const color = normalizeColloquialColor(stripSpeechParticles(switchColor[1])) ?? switchColor[1];
@@ -135,6 +141,9 @@ export function expandShortPreferenceReply(userMessage: string, previousBotMessa
   if (/^(適中|中等|普通)(就好|即可)?$/.test(bare)) {
     return '正式程度適中';
   }
+  if (/^(輕鬆|休閒|隨便一點)(一點|點|些|些的)?$/.test(bare)) {
+    if (topic === 'formality' || topic === 'unknown') return '不要太正式';
+  }
 
   // 印象短答：用「感覺／形象」句，降低被正式度關鍵字誤收的機率
   if (/^(專業|專業穩重|穩重)(一點|點)?$/.test(bare)) {
@@ -143,7 +152,7 @@ export function expandShortPreferenceReply(userMessage: string, previousBotMessa
   if (/^(親和|親和自然|自然|親切)(一點|點)?$/.test(bare)) {
     return '希望給人的感覺偏親和自然';
   }
-  if (/^(簡約|簡約俐落|俐落|乾淨俐落)(一點|點)?$/.test(bare)) {
+  if (/^(簡約|簡約俐落|俐落|乾淨俐落|帥|帥氣|有型)(一點|點)?$/.test(bare)) {
     return '希望給人的感覺偏簡約俐落';
   }
 

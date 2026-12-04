@@ -47,7 +47,7 @@ type Strength = 'strong' | 'weak';
 const FORMALITY_PATTERNS: { value: QuickFormality; re: RegExp }[] = [
   {
     value: 'less_formal',
-    re: /(?:不想要|不想|不要|不太)(?:太|那麼|過度)?(?:正式|專業|拘謹|嚴肅|死板)|偏休閒/,
+    re: /(?:不想要|不想|不要|不太)(?:太|那麼|過度)?(?:正式|專業|拘謹|嚴肅|死板)|偏休閒|偏輕鬆|輕鬆一點|休閒一點|希望輕鬆|想要輕鬆/,
   },
   { value: 'moderate', re: /正式程度適中|適中就好|適中即可|不要太正式也不要太休閒/ },
   { value: 'formal', re: /偏正式|比較正式|希望正式|想要正式|正式一點|要正式|正式感/ },
@@ -55,7 +55,7 @@ const FORMALITY_PATTERNS: { value: QuickFormality; re: RegExp }[] = [
 
 const IMPRESSION_PATTERNS: { value: QuickImpression; re: RegExp }[] = [
   { value: 'professional', re: /專業穩重|穩重|可靠/ },
-  { value: 'minimal', re: /簡約俐落|簡約|俐落|乾淨俐落/ },
+  { value: 'minimal', re: /簡約俐落|簡約|俐落|乾淨俐落|帥氣|有型|希望帥|想要帥|帥一點/ },
   { value: 'approachable', re: /親和自然|親和|親切|希望自然|偏自然|想要自然|自然一點/ },
 ];
 
