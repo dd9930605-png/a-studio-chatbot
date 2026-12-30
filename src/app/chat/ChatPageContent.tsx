@@ -17,6 +17,8 @@ import {
   getParticipantDraft,
   saveParticipantData,
   saveParticipantDraft,
+  fetchExperimentAssignment,
+  applyServerAssignment,
 } from '@/lib/dataRecorder';
 import { buildSurveyUrl, getCondition } from '@/lib/conditions';
 import { getOutfit } from '@/lib/outfits';
@@ -66,14 +68,44 @@ export default function ChatPageContent() {
       return;
     }
 
-    const cond = getCondition(draft.conditionId);
-    if (!cond) {
-      router.push('/');
-      return;
-    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const assignment = await fetchExperimentAssignment();
+        if (cancelled) return;
+        if (assignment.participantId !== draft.participantId) {
+          router.push('/pre');
+          return;
+        }
+        const cond = getCondition(assignment.conditionId);
+        if (!cond) {
+          router.push('/');
+          return;
+        }
+        const synced = applyServerAssignment(draft, assignment, {
+          explainability: cond.explainability,
+          twoSidedMessage: cond.twoSidedMessage,
+          anthropomorphism: cond.anthropomorphism,
+          proactivity: cond.proactivity,
+        });
+        saveParticipantDraft(synced);
+        setParticipantData(synced);
+        setCondition(cond);
+        continueChatLoad(synced, cond);
+      } catch {
+        if (!cancelled) router.push('/pre');
+      }
+    })();
 
-    setParticipantData(draft);
-    setCondition(cond);
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const continueChatLoad = (
+    draft: ParticipantData,
+    cond: NonNullable<ReturnType<typeof getCondition>>,
+  ) => {
 
     if (!isQuickPreferencesComplete(draft)) {
       setCurrentStep('quick');
@@ -100,7 +132,7 @@ export default function ChatPageContent() {
     }
 
     setCurrentStep('greeting');
-  }, [router]);
+  };
 
   useEffect(() => {
     if (currentStep !== 'greeting' || !participantData || !condition) return;
@@ -173,7 +205,8 @@ export default function ChatPageContent() {
     );
   }
 
-  const handleViewRecommendation = () => {
+  const handleViewRecommendation = async () => {
+    if (!participantData || !condition) return;
     if (!metMinDuration || !metMinMessages) {
       const missing: string[] = [];
       if (!metMinMessages) missing.push(`至少再送出 ${MIN_USER_MESSAGES - userMessageCount} 則訊息`);
@@ -194,13 +227,35 @@ export default function ChatPageContent() {
       return;
     }
 
+    let activeData = participantData;
+    let assignedCondition = condition;
+    try {
+      const assignment = await fetchExperimentAssignment();
+      const serverCondition = getCondition(assignment.conditionId);
+      if (!serverCondition || assignment.participantId !== participantData.participantId) {
+        setTimingNotice('實驗工作階段無效，請重新整理後再試。');
+        return;
+      }
+      assignedCondition = serverCondition;
+      activeData = applyServerAssignment(participantData, assignment, {
+        explainability: assignedCondition.explainability,
+        twoSidedMessage: assignedCondition.twoSidedMessage,
+        anthropomorphism: assignedCondition.anthropomorphism,
+        proactivity: assignedCondition.proactivity,
+      });
+      setCondition(assignedCondition);
+    } catch {
+      setTimingNotice('實驗工作階段無效，請重新整理後再試。');
+      return;
+    }
+
     const exitedAt = new Date().toISOString();
     const durationSec = Math.min(Math.floor(elapsedMs / 1000), Math.floor(MAX_CHAT_MS / 1000));
     const messageCount =
-      participantData.userMessageCount || extractUserMessages(participantData).length;
+      activeData.userMessageCount || extractUserMessages(activeData).length;
 
     let nextData: ParticipantData = {
-      ...participantData,
+      ...activeData,
       chatPageExitedAt: exitedAt,
       chatDurationSec: durationSec,
       userMessageCount: messageCount,
@@ -211,21 +266,21 @@ export default function ChatPageContent() {
       sessionEndTime: exitedAt,
     };
 
-    if (participantData.surpriseMode === 'surprise') {
-      const preferences = extractPreferencesFromParticipant(participantData);
+    if (activeData.surpriseMode === 'surprise') {
+      const preferences = extractPreferencesFromParticipant(activeData);
       const { finalOutfit, selectionMode, chatPreferenceAdjusted } = selectSurpriseOutfitBPlus({
-        expectedOutfitBeforeAI: participantData.expectedOutfitBeforeAI,
-        candidates: participantData.surpriseCandidateOutfits,
+        expectedOutfitBeforeAI: activeData.expectedOutfitBeforeAI,
+        candidates: activeData.surpriseCandidateOutfits,
         preferences,
       });
 
-      const conditionForText = getCondition(participantData.conditionId);
+      const conditionForText = getCondition(activeData.conditionId);
       const recommendationText =
         conditionForText
           ? buildFinalRecommendationText({
               condition: conditionForText,
               finalOutfitId: finalOutfit,
-              expectedOutfitBeforeAI: participantData.expectedOutfitBeforeAI,
+              expectedOutfitBeforeAI: activeData.expectedOutfitBeforeAI,
               surpriseMode: 'surprise',
               preferences,
             })
@@ -239,29 +294,29 @@ export default function ChatPageContent() {
         chatPreferenceAdjusted,
         surpriseSelectionMode: selectionMode,
         chatPreferenceSummary: formatPreferencesSummary(preferences),
-        finalRecommendationVersion: `${participantData.conditionId}-${finalOutfit}`,
+        finalRecommendationVersion: `${activeData.conditionId}-${finalOutfit}`,
       };
     } else {
-      const preferences = extractPreferencesFromParticipant(participantData);
-      const conditionForText = getCondition(participantData.conditionId);
+      const preferences = extractPreferencesFromParticipant(activeData);
+      const conditionForText = getCondition(activeData.conditionId);
       const recommendationText =
         conditionForText
           ? buildFinalRecommendationText({
               condition: conditionForText,
-              finalOutfitId: participantData.expectedOutfitBeforeAI,
-              expectedOutfitBeforeAI: participantData.expectedOutfitBeforeAI,
+              finalOutfitId: activeData.expectedOutfitBeforeAI,
+              expectedOutfitBeforeAI: activeData.expectedOutfitBeforeAI,
               surpriseMode: 'no_surprise',
               preferences,
             })
-          : participantData.finalRecommendationText;
+          : activeData.finalRecommendationText;
 
       nextData = {
         ...nextData,
-        finalRecommendedOutfit: participantData.expectedOutfitBeforeAI,
+        finalRecommendedOutfit: activeData.expectedOutfitBeforeAI,
         finalRecommendationText: recommendationText,
         expectationMismatch: 0,
         chatPreferenceSummary: formatPreferencesSummary(preferences),
-        finalRecommendationVersion: `${participantData.conditionId}-${participantData.expectedOutfitBeforeAI}`,
+        finalRecommendationVersion: `${activeData.conditionId}-${activeData.expectedOutfitBeforeAI}`,
       };
     }
 
@@ -269,10 +324,10 @@ export default function ChatPageContent() {
     const resultContent = finalOutfit
       ? buildResultContent({
           outfit: finalOutfit,
-          preferenceFormality: participantData.preferenceFormality,
-          preferenceImpression: participantData.preferenceImpression,
-          preferenceColor: participantData.preferenceColor,
-          userMessages: extractUserMessages(participantData),
+          preferenceFormality: activeData.preferenceFormality,
+          preferenceImpression: activeData.preferenceImpression,
+          preferenceColor: activeData.preferenceColor,
+          userMessages: extractUserMessages(activeData),
         })
       : null;
     if (resultContent) {
@@ -280,8 +335,8 @@ export default function ChatPageContent() {
         ...nextData,
         finalRecommendationText: buildResultParagraph(
           resultContent,
-          condition.explainability,
-          condition.twoSidedMessage,
+          assignedCondition.explainability,
+          assignedCondition.twoSidedMessage,
         ),
         exEvidenceItems: resultContent.evidenceItems,
         exJudgmentPoints: [resultContent.judgmentPoint1, resultContent.judgmentPoint2],
@@ -317,30 +372,52 @@ export default function ChatPageContent() {
     void saveParticipantData(updated);
   };
 
-  const handleSurveyClick = () => {
+  const handleSurveyClick = async () => {
     if (!participantData) return;
 
+    let assignedData = participantData;
+    try {
+      const assignment = await fetchExperimentAssignment();
+      const assignedCondition = getCondition(assignment.conditionId);
+      if (!assignedCondition || assignment.participantId !== participantData.participantId) {
+        setTimingNotice('實驗工作階段無效，請重新整理後再試。');
+        return;
+      }
+      assignedData = applyServerAssignment(participantData, assignment, {
+        explainability: assignedCondition.explainability,
+        twoSidedMessage: assignedCondition.twoSidedMessage,
+        anthropomorphism: assignedCondition.anthropomorphism,
+        proactivity: assignedCondition.proactivity,
+      });
+    } catch {
+      setTimingNotice('實驗工作階段無效，請重新整理後再試。');
+      return;
+    }
+
     const completionCode =
-      participantData.completionCode || generateCompletionCode(participantData.participantId);
+      assignedData.completionCode || generateCompletionCode(assignedData.participantId);
     const now = new Date().toISOString();
+    const assignedCondition = getCondition(assignedData.conditionId);
 
     if (isExternalSurveyMode()) {
-      const baseUrl = resolveExternalSurveyUrl(condition?.surveyContinueUrl || condition?.surveyUrl);
+      const baseUrl = resolveExternalSurveyUrl(
+        assignedCondition?.surveyContinueUrl || assignedCondition?.surveyUrl,
+      );
       const externalUrl =
         buildSurveyUrl(baseUrl, {
-          participantId: participantData.participantId,
-          conditionId: participantData.conditionId,
-          surpriseMode: participantData.surpriseMode,
-          favoriteOutfitId: participantData.favoriteOutfitId,
-          expectedOutfitBeforeAI: participantData.expectedOutfitBeforeAI,
-          finalRecommendedOutfit: participantData.finalRecommendedOutfit,
-          expectationMismatch: participantData.expectationMismatch,
-          selectedOutfitCategory: participantData.selectedOutfitCategory,
+          participantId: assignedData.participantId,
+          conditionId: assignedData.conditionId,
+          surpriseMode: assignedData.surpriseMode,
+          favoriteOutfitId: assignedData.favoriteOutfitId,
+          expectedOutfitBeforeAI: assignedData.expectedOutfitBeforeAI,
+          finalRecommendedOutfit: assignedData.finalRecommendedOutfit,
+          expectationMismatch: assignedData.expectationMismatch,
+          selectedOutfitCategory: assignedData.selectedOutfitCategory,
           completionCode,
         }) || baseUrl;
 
       const readyForSurvey: ParticipantData = {
-        ...participantData,
+        ...assignedData,
         clickedSurveyButton: true,
         surveyClickedAt: now,
         surveyRedirectUrl: externalUrl,
@@ -361,7 +438,7 @@ export default function ChatPageContent() {
     }
 
     const readyForSurvey: ParticipantData = {
-      ...participantData,
+      ...assignedData,
       clickedSurveyButton: true,
       surveyClickedAt: now,
       surveyRedirectUrl: '/survey',

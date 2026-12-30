@@ -14,6 +14,8 @@ import {
   normalizeParticipantData,
   saveParticipantData,
   saveParticipantDraft,
+  fetchExperimentAssignment,
+  applyServerAssignment,
 } from '@/lib/dataRecorder';
 import { getOutfit } from '@/lib/outfits';
 
@@ -37,6 +39,35 @@ export default function SurveyPageContent() {
       return;
     }
 
+    let cancelled = false;
+    void (async () => {
+      try {
+        const assignment = await fetchExperimentAssignment();
+        if (cancelled) return;
+        const condition = getCondition(assignment.conditionId);
+        if (!condition || assignment.participantId !== normalized.participantId) {
+          router.push('/pre');
+          return;
+        }
+        const synced = applyServerAssignment(normalized, assignment, {
+          explainability: condition.explainability,
+          twoSidedMessage: condition.twoSidedMessage,
+          anthropomorphism: condition.anthropomorphism,
+          proactivity: condition.proactivity,
+        });
+        finishSurveyLoad(synced);
+      } catch {
+        if (!cancelled) router.push('/pre');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const finishSurveyLoad = (normalized: ParticipantData) => {
+
     if (normalized.questionnaireCompletedAt) {
       setCompletionCode(normalized.completionCode ?? '');
       setCompleted(true);
@@ -56,7 +87,7 @@ export default function SurveyPageContent() {
     }
 
     setParticipantData(normalized);
-  }, [router]);
+  };
 
   const handleViewChatLog = () => {
     if (!participantData || participantData.viewedChatLog) return;
@@ -76,9 +107,30 @@ export default function SurveyPageContent() {
     if (!participantData || submitting) return;
 
     setSubmitting(true);
-    const code = participantData.completionCode || generateCompletionCode(participantData.participantId);
+    let assignedData = participantData;
+    try {
+      const assignment = await fetchExperimentAssignment();
+      const assignedCondition = getCondition(assignment.conditionId);
+      if (!assignedCondition || assignment.participantId !== participantData.participantId) {
+        setSubmitting(false);
+        router.push('/pre');
+        return;
+      }
+      assignedData = applyServerAssignment(participantData, assignment, {
+        explainability: assignedCondition.explainability,
+        twoSidedMessage: assignedCondition.twoSidedMessage,
+        anthropomorphism: assignedCondition.anthropomorphism,
+        proactivity: assignedCondition.proactivity,
+      });
+    } catch {
+      setSubmitting(false);
+      router.push('/pre');
+      return;
+    }
+
+    const code = assignedData.completionCode || generateCompletionCode(assignedData.participantId);
     const completedData: ParticipantData = {
-      ...participantData,
+      ...assignedData,
       questionnaireResponses: responses,
       questionnaireCompletedAt: new Date().toISOString(),
       completionCode: code,

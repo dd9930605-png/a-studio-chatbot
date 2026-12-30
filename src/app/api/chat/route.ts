@@ -26,6 +26,7 @@ import { clientIp, readValidSession, unauthorizedSessionResponse } from '@/lib/e
 import { logSafeError } from '@/lib/safeLog';
 import { EXPERIMENT_MODEL, SECURITY_LIMITS } from '@/lib/securityLimits';
 import { consumeRateLimit, readSessionRecord, writeSessionRecord } from '@/lib/securityStore';
+import { createChatCompletionWithRetry } from '@/lib/openaiRetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -210,10 +211,6 @@ async function handleFreeChat(
     return NextResponse.json({ error: '實驗模型設定無效' }, { status: 503 });
   }
 
-  if (!(await reserveOpenAiCall(participantId))) {
-    return NextResponse.json({ error: '此實驗工作階段的使用次數已達上限' }, { status: 429 });
-  }
-
   try {
     const client = createExperimentClient(apiKey);
     const systemPrompt = buildFreeChatSystemPrompt({
@@ -222,24 +219,28 @@ async function handleFreeChat(
       experimentKnowledge,
     });
 
-    const completion = await client.chat.completions.create({
-      model,
-      // 實驗操弄需穩定重現，降低隨機發揮造成的 High/Low bleed。
-      temperature: 0.3,
-      max_tokens: SECURITY_LIMITS.maxOutputTokens,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...conversationHistory.slice(-12).map((entry) => ({
-          role: entry.sender === 'bot' ? ('assistant' as const) : ('user' as const),
-          content: entry.message,
-        })),
-        {
-          role: 'user',
-          content: trimmedInput,
-        },
-      ],
-    });
+    const completion = await createChatCompletionWithRetry(
+      client,
+      {
+        model,
+        // 實驗操弄需穩定重現，降低隨機發揮造成的 High/Low bleed。
+        temperature: 0.3,
+        max_tokens: SECURITY_LIMITS.maxOutputTokens,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...conversationHistory.slice(-12).map((entry) => ({
+            role: entry.sender === 'bot' ? ('assistant' as const) : ('user' as const),
+            content: entry.message,
+          })),
+          {
+            role: 'user',
+            content: trimmedInput,
+          },
+        ],
+      },
+      () => reserveOpenAiCall(participantId),
+    );
 
     const content = completion.choices[0]?.message?.content ?? '';
     const parsed = parseModelJson(content);
@@ -250,6 +251,9 @@ async function handleFreeChat(
 
     return withCatalogGuard(parsed.reply, 'gpt');
   } catch (error) {
+    if (error instanceof Error && error.name === 'OpenAiSessionLimitError') {
+      return NextResponse.json({ error: '此實驗工作階段的使用次數已達上限' }, { status: 429 });
+    }
     logSafeError('OpenAI free chat API failed', error);
     return backupReply('api_error');
   }
@@ -279,6 +283,13 @@ export async function POST(request: NextRequest) {
   const assigned = getCondition(session.conditionId);
   if (!assigned) {
     return NextResponse.json({ error: '實驗分派無效' }, { status: 403 });
+  }
+
+  if (body.experimentContext) {
+    body.experimentContext = {
+      ...body.experimentContext,
+      surpriseMode: session.surpriseMode,
+    };
   }
 
   const { step, question, userInput } = body;
@@ -361,10 +372,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '實驗模型設定無效' }, { status: 503 });
   }
 
-  if (!(await reserveOpenAiCall(session.participantId))) {
-    return NextResponse.json({ error: '此實驗工作階段的使用次數已達上限' }, { status: 429 });
-  }
-
   try {
     const client = createExperimentClient(apiKey);
     const systemPrompt = buildChatSystemPrompt({
@@ -374,23 +381,27 @@ export async function POST(request: NextRequest) {
       canRevealFinalRecommendation,
     });
 
-    const completion = await client.chat.completions.create({
-      model,
-      temperature: 0.4,
-      max_tokens: SECURITY_LIMITS.maxOutputTokens,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...conversationHistory.slice(-10).map((entry) => ({
-          role: entry.sender === 'bot' ? ('assistant' as const) : ('user' as const),
-          content: entry.message,
-        })),
-        {
-          role: 'user',
-          content: `使用者最新輸入：${trimmedInput}`,
-        },
-      ],
-    });
+    const completion = await createChatCompletionWithRetry(
+      client,
+      {
+        model,
+        temperature: 0.4,
+        max_tokens: SECURITY_LIMITS.maxOutputTokens,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...conversationHistory.slice(-10).map((entry) => ({
+            role: entry.sender === 'bot' ? ('assistant' as const) : ('user' as const),
+            content: entry.message,
+          })),
+          {
+            role: 'user',
+            content: `使用者最新輸入：${trimmedInput}`,
+          },
+        ],
+      },
+      () => reserveOpenAiCall(session.participantId),
+    );
 
     const content = completion.choices[0]?.message?.content ?? '';
     const parsed = parseModelJson(content);
@@ -430,6 +441,9 @@ export async function POST(request: NextRequest) {
       replySource: 'gpt',
     } satisfies ChatResponseBody);
   } catch (error) {
+    if (error instanceof Error && error.name === 'OpenAiSessionLimitError') {
+      return NextResponse.json({ error: '此實驗工作階段的使用次數已達上限' }, { status: 429 });
+    }
     logSafeError('OpenAI chat API failed', error);
     const fallback = buildGuidedFallbackResponse(step, trimmedInput, condition, 'api_error');
     return NextResponse.json(fallback satisfies ChatResponseBody);

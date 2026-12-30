@@ -13,6 +13,7 @@ export const SECURITY_LIMITS = {
   maxParticipantJsonBytes: 200_000,
   maxChatJsonBytes: 80_000,
   openAiTimeoutMs: 20_000,
+  openAiOverallTimeoutMs: 30_000,
 } as const;
 
 export const EXPERIMENT_MODEL = 'gpt-4o-mini';

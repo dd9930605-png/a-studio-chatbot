@@ -12,8 +12,32 @@ import { logSafeError } from '@/lib/safeLog';
 
 export const dynamic = 'force-dynamic';
 
-function isSurpriseMode(value: unknown): value is 'surprise' | 'no_surprise' {
-  return value === 'surprise' || value === 'no_surprise';
+function assignmentResponse(
+  participantId: string,
+  conditionId: number,
+  surpriseMode: 'surprise' | 'no_surprise',
+  resumed: boolean,
+) {
+  return NextResponse.json({
+    ok: true,
+    participantId,
+    conditionId,
+    surpriseMode,
+    resumed,
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const existing = await readValidSession(request);
+  if (!existing) {
+    return NextResponse.json({ error: '需要有效的實驗工作階段' }, { status: 401 });
+  }
+  return assignmentResponse(
+    existing.participantId,
+    existing.conditionId,
+    existing.surpriseMode,
+    true,
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -21,7 +45,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '實驗工作階段尚未設定' }, { status: 503 });
   }
 
-  let body: { conditionId?: unknown; surpriseMode?: unknown; resumeParticipantId?: unknown };
+  let body: { resumeParticipantId?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -31,16 +55,12 @@ export async function POST(request: NextRequest) {
   const existing = await readValidSession(request);
   const resumeId = typeof body.resumeParticipantId === 'string' ? body.resumeParticipantId : '';
   if (existing && resumeId && existing.participantId === resumeId) {
-    return NextResponse.json({
-      ok: true,
-      participantId: existing.participantId,
-      resumed: true,
-    });
-  }
-
-  const conditionId = typeof body.conditionId === 'number' ? body.conditionId : Number(body.conditionId);
-  if (!Number.isInteger(conditionId) || conditionId < 1 || conditionId > 16 || !isSurpriseMode(body.surpriseMode)) {
-    return NextResponse.json({ error: '缺少有效的實驗分派' }, { status: 400 });
+    return assignmentResponse(
+      existing.participantId,
+      existing.conditionId,
+      existing.surpriseMode,
+      true,
+    );
   }
 
   const allowed = await consumeRateLimit(
@@ -53,15 +73,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const created = await createExperimentSession({
-      conditionId,
-      surpriseMode: body.surpriseMode,
-    });
-    const response = NextResponse.json({
-      ok: true,
-      participantId: created.record.participantId,
-      resumed: false,
-    });
+    const created = await createExperimentSession();
+    const response = assignmentResponse(
+      created.record.participantId,
+      created.record.conditionId,
+      created.record.surpriseMode,
+      false,
+    );
     response.headers.set('Set-Cookie', created.cookie);
     return response;
   } catch (error) {

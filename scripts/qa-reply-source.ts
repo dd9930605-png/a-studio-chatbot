@@ -241,20 +241,17 @@ async function main(): Promise<void> {
   delete process.env.BLOB_STORE_ID;
 
   const { POST } = await import('../src/app/api/chat/route');
-  const { POST: startSession } = await import('../src/app/api/session/route');
+  const { createExperimentSession } = await import('../src/lib/experimentSession');
   const sessionCookies = new Map<number, string>();
 
   async function cookieFor(conditionId: number): Promise<string> {
     const existing = sessionCookies.get(conditionId);
     if (existing) return existing;
-    const response = await startSession(
-      new NextRequest('http://localhost/api/session', {
-        method: 'POST',
-        body: JSON.stringify({ conditionId, surpriseMode: 'no_surprise' }),
-      }),
-    );
-    assert.equal(response.status, 200);
-    const cookie = response.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const created = await createExperimentSession({
+      conditionId,
+      surpriseMode: 'no_surprise',
+    });
+    const cookie = created.cookie.split(';')[0] ?? '';
     assert.ok(cookie.startsWith('astudio_experiment_session='));
     sessionCookies.set(conditionId, cookie);
     return cookie;

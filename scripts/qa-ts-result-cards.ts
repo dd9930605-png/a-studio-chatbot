@@ -181,11 +181,11 @@ const recorder = fs.readFileSync('src/lib/dataRecorder.ts', 'utf8');
 const chatIf = fs.readFileSync('src/components/ChatInterface.tsx', 'utf8');
 
 assert.match(cardSrc, /twoSidedMessage=\{condition\.twoSidedMessage\}/);
-assert.match(chatPage, /getCondition\(draft\.conditionId\)/);
+assert.match(chatPage, /getCondition\(assignment\.conditionId\)/);
 assert.match(chatPage, /twoSidedMessage,/);
 assert.match(resultView, /getTsEvaluationRows\(twoSidedMessage\)/);
 assert.doesNotMatch(resultView, /twoSidedMessage === ['"]low['"] \?/);
-assert.match(prePage, /searchParams\.get\('condition'\)/);
+assert.doesNotMatch(prePage, /searchParams\.get\('condition'\)/);
 assert.match(prePage, /twoSidedMessage: cond\.twoSidedMessage/);
 assert.match(recorder, /sessionStorage\.setItem\(PARTICIPANT_DRAFT_KEY/);
 assert.match(recorder, /sessionStorage\.setItem\(SESSION_KEY/);
@@ -194,7 +194,7 @@ console.log('PASS F. no fallback remaps TS High→Low; result page uses getCondi
 
 assert.match(chatPage, /if \(draft\.chatPageEnteredAt\)/);
 assert.match(chatPage, /setCondition\(cond\)/);
-console.log('PASS G. reload/resume rehydrates condition from draft.conditionId via getCondition');
+console.log('PASS G. reload/resume rehydrates condition from the server assignment via getCondition');
 
 assert.match(resultView, /sm:grid-cols-2/);
 assert.match(resultView, /sm:hidden/);

@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Condition } from '@/lib/conditions';
+import { Condition, getCondition } from '@/lib/conditions';
 import { EmmaPresence, EmmaPresenceState } from '@/components/EmmaPresence';
 import { BRAND_LOGO_URL, getConditionShortName, getConditionTheme } from '@/lib/conditionTheme';
 import { isProactiveNoteMessage } from '@/lib/proactiveNotes';
 import { extractChatPreferences } from '@/lib/chatPreferences';
 import { contextualizeUserMessagesForPreferences } from '@/lib/contextualPreferences';
-import { ChatMessage, ParticipantData, extractUserMessages } from '@/lib/dataRecorder';
+import {
+  ChatMessage,
+  ParticipantData,
+  extractUserMessages,
+  fetchExperimentAssignment,
+} from '@/lib/dataRecorder';
 import type { CatalogCorrectionRule } from '@/lib/catalogBoundaries';
 import type { ReplySource } from '@/lib/replySource';
 import {
@@ -164,6 +169,15 @@ export function ChatInterface({
     const livePreferences = extractChatPreferences(userMessages);
 
     try {
+      const assignment = await fetchExperimentAssignment();
+      const assignedCondition = getCondition(assignment.conditionId);
+      if (
+        !assignedCondition ||
+        assignment.participantId !== participantData.participantId
+      ) {
+        throw new Error('實驗工作階段無效');
+      }
+
       const response = await fetch('/api/chat', {
         method: 'POST',
         credentials: 'include',
@@ -181,7 +195,7 @@ export function ChatInterface({
             allowedOutfits: participantData.allowedOutfits,
             expectedOutfitBeforeAI: participantData.expectedOutfitBeforeAI,
             finalRecommendedOutfit: participantData.finalRecommendedOutfit,
-            surpriseMode: participantData.surpriseMode as 'surprise' | 'no_surprise',
+            surpriseMode: assignment.surpriseMode,
             chatPreferences: livePreferences,
             quickPreferences: {
               preferenceFormality: participantData.preferenceFormality,
@@ -196,14 +210,14 @@ export function ChatInterface({
             })),
           },
           condition: {
-            conditionId: condition.conditionId,
-            botName: condition.botName,
-            anthropomorphism: condition.anthropomorphism,
-            proactivity: condition.proactivity,
-            explainability: condition.explainability,
-            twoSidedMessage: condition.twoSidedMessage,
-            tone: condition.tone,
-            avatarType: condition.avatarType,
+            conditionId: assignedCondition.conditionId,
+            botName: assignedCondition.botName,
+            anthropomorphism: assignedCondition.anthropomorphism,
+            proactivity: assignedCondition.proactivity,
+            explainability: assignedCondition.explainability,
+            twoSidedMessage: assignedCondition.twoSidedMessage,
+            tone: assignedCondition.tone,
+            avatarType: assignedCondition.avatarType,
           },
         }),
       });

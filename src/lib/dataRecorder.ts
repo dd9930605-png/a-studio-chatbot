@@ -1,4 +1,5 @@
 import { OutfitCategory, SurpriseMode } from '@/lib/outfits';
+import { getCondition } from '@/lib/conditions';
 import type { PkRoundRecord } from '@/lib/outfitPk';
 import type { QuickColor, QuickFormality, QuickImpression } from '@/lib/quickPreferences';
 import type { CatalogCorrectionRule } from '@/lib/catalogBoundaries';
@@ -256,29 +257,80 @@ export async function fetchNextSerialCode(): Promise<string> {
   return code;
 }
 
-export async function startExperimentSession(input: {
+export interface ServerExperimentAssignment {
+  participantId: string;
   conditionId: number;
   surpriseMode: SurpriseMode;
+}
+
+function readAssignment(result: {
+  participantId?: string;
+  conditionId?: number;
+  surpriseMode?: string;
+}): ServerExperimentAssignment {
+  if (
+    !result.participantId ||
+    typeof result.conditionId !== 'number' ||
+    (result.surpriseMode !== 'surprise' && result.surpriseMode !== 'no_surprise')
+  ) {
+    throw new Error('實驗工作階段無法建立');
+  }
+  return {
+    participantId: result.participantId,
+    conditionId: result.conditionId,
+    surpriseMode: result.surpriseMode,
+  };
+}
+
+export async function startExperimentSession(input: {
   resumeParticipantId?: string | null;
-}): Promise<string> {
+}): Promise<ServerExperimentAssignment> {
   const response = await fetch('/api/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
     body: JSON.stringify({
-      conditionId: input.conditionId,
-      surpriseMode: input.surpriseMode,
       resumeParticipantId: input.resumeParticipantId ?? null,
     }),
   });
   if (!response.ok) {
     throw new Error('實驗工作階段無法建立');
   }
-  const result = (await response.json()) as { participantId?: string };
-  if (!result.participantId) {
-    throw new Error('實驗工作階段無法建立');
+  return readAssignment((await response.json()) as {
+    participantId?: string;
+    conditionId?: number;
+    surpriseMode?: string;
+  });
+}
+
+export async function fetchExperimentAssignment(): Promise<ServerExperimentAssignment> {
+  const response = await fetch('/api/session', {
+    method: 'GET',
+    cache: 'no-store',
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    throw new Error('實驗工作階段無效');
   }
-  return result.participantId;
+  return readAssignment((await response.json()) as {
+    participantId?: string;
+    conditionId?: number;
+    surpriseMode?: string;
+  });
+}
+
+export function applyServerAssignment(
+  data: ParticipantData,
+  assignment: ServerExperimentAssignment,
+  conditionInfo: ParticipantConditionInfo,
+): ParticipantData {
+  return {
+    ...data,
+    participantId: assignment.participantId,
+    conditionId: assignment.conditionId,
+    surpriseMode: assignment.surpriseMode,
+    conditionInfo,
+  };
 }
 
 export async function endExperimentSession(): Promise<void> {
@@ -531,7 +583,23 @@ export function saveToLocalStorage(data: ParticipantData): void {
 }
 
 export async function saveParticipantData(data: ParticipantData): Promise<boolean> {
-  const normalized = normalizeParticipantData(data);
+  let normalized = normalizeParticipantData(data);
+
+  try {
+    const assignment = await fetchExperimentAssignment();
+    const condition = getCondition(assignment.conditionId);
+    if (condition && assignment.participantId === normalized.participantId) {
+      normalized = applyServerAssignment(normalized, assignment, {
+        explainability: condition.explainability,
+        twoSidedMessage: condition.twoSidedMessage,
+        anthropomorphism: condition.anthropomorphism,
+        proactivity: condition.proactivity,
+      });
+    }
+  } catch {
+    // 沒有有效工作階段時，仍交由伺服器拒絕寫入。
+  }
+
   saveToLocalStorage(normalized);
 
   try {

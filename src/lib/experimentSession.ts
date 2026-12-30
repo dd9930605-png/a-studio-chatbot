@@ -1,6 +1,7 @@
-import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { generateParticipantId } from '@/lib/dataRecorder';
+import { conditions } from '@/lib/conditions';
 import { isValidParticipantId } from '@/lib/participantStore';
 import {
   ExperimentSessionRecord,
@@ -67,7 +68,17 @@ export function clearSessionCookieHeader(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
 
-export async function createExperimentSession(input: {
+/** 與原本前端相同：16 種 AI 版本均勻隨機，兩種預期一致性條件獨立且各半。 */
+export function assignExperimentFactors(): {
+  conditionId: number;
+  surpriseMode: 'surprise' | 'no_surprise';
+} {
+  const conditionId = conditions[randomInt(conditions.length)]?.conditionId ?? 1;
+  const surpriseMode = randomInt(2) === 0 ? 'surprise' : 'no_surprise';
+  return { conditionId, surpriseMode };
+}
+
+export async function createExperimentSession(forcedAssignment?: {
   conditionId: number;
   surpriseMode: 'surprise' | 'no_surprise';
 }): Promise<{ record: ExperimentSessionRecord; cookie: string }> {
@@ -76,14 +87,19 @@ export async function createExperimentSession(input: {
     throw new Error('session unavailable');
   }
 
+  const assigned =
+    forcedAssignment && process.env.SECURITY_STORE === 'memory'
+      ? forcedAssignment
+      : assignExperimentFactors();
+
   const participantId = generateParticipantId();
   const token = randomBytes(24).toString('hex');
   const expiresAt = Date.now() + SECURITY_LIMITS.sessionTtlMs;
   const record: ExperimentSessionRecord = {
     participantId,
     tokenHash: hashToken(token),
-    conditionId: input.conditionId,
-    surpriseMode: input.surpriseMode,
+    conditionId: assigned.conditionId,
+    surpriseMode: assigned.surpriseMode,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(expiresAt).toISOString(),
     chatRequestCount: 0,

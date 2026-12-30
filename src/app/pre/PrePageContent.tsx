@@ -8,21 +8,21 @@ import { OutfitPkForm } from '@/components/OutfitPkForm';
 import { ExpectedOutfitForm } from '@/components/ExpectedOutfitForm';
 import {
   ParticipantData,
-  getExperimentSession,
   getParticipantDraft,
   initializeParticipantData,
   fetchNextSerialCode,
+  fetchExperimentAssignment,
   startExperimentSession,
   saveExperimentSession,
+  applyServerAssignment,
   saveParticipantData,
   saveParticipantDraft,
 } from '@/lib/dataRecorder';
-import { getCondition, getRandomConditionId } from '@/lib/conditions';
+import { getCondition } from '@/lib/conditions';
 import {
   OutfitCategory,
   getOutfitPools,
   resolveFinalOutfit,
-  getRandomSurpriseMode,
   getOutfit,
 } from '@/lib/outfits';
 import { emptyChatPreferences } from '@/lib/chatPreferences';
@@ -43,55 +43,30 @@ export default function PrePageContent() {
   useEffect(() => {
     captureSurveyEntry(searchParams.get('return_url'));
 
-    let session = getExperimentSession();
-
-    const conditionParam = searchParams.get('condition');
-    if (conditionParam) {
-      const conditionId = parseInt(conditionParam, 10);
-      if (!isNaN(conditionId) && conditionId >= 1 && conditionId <= 16) {
-        const surpriseParam = searchParams.get('surprise');
-        session = {
-          conditionId,
-          surpriseMode:
-            surpriseParam === 'no_surprise' || surpriseParam === 'surprise'
-              ? surpriseParam
-              : getRandomSurpriseMode(),
-        };
-        saveExperimentSession(session);
-      }
-    }
-
-    if (!session) {
-      session = {
-        conditionId: getRandomConditionId(),
-        surpriseMode: getRandomSurpriseMode(),
-      };
-      saveExperimentSession(session);
-    }
-
-    const cond = getCondition(session.conditionId);
-    if (!cond) {
-      router.push('/');
-      return;
-    }
-
     let cancelled = false;
 
     const bootstrap = async () => {
       try {
         const draft = getParticipantDraft();
-        const participantId = await startExperimentSession({
-          conditionId: session.conditionId,
-          surpriseMode: session.surpriseMode,
+        const assignment = await startExperimentSession({
           resumeParticipantId: draft?.participantId ?? null,
+        });
+        const cond = getCondition(assignment.conditionId);
+        if (!cond) {
+          router.push('/');
+          return;
+        }
+        saveExperimentSession({
+          conditionId: assignment.conditionId,
+          surpriseMode: assignment.surpriseMode,
         });
         const serialCode = await fetchNextSerialCode();
         if (cancelled) return;
 
         const base = initializeParticipantData(
-          participantId,
-          session.conditionId,
-          session.surpriseMode,
+          assignment.participantId,
+          assignment.conditionId,
+          assignment.surpriseMode,
           {
             explainability: cond.explainability,
             twoSidedMessage: cond.twoSidedMessage,
@@ -167,8 +142,27 @@ export default function PrePageContent() {
     setCurrentStep('expected');
   };
 
-  const handleExpectedSubmit = (expectedOutfitBeforeAI: string) => {
-    const condition = getCondition(participantData.conditionId);
+  const handleExpectedSubmit = async (expectedOutfitBeforeAI: string) => {
+    let assignedData = participantData;
+    try {
+      const assignment = await fetchExperimentAssignment();
+      const assignedCondition = getCondition(assignment.conditionId);
+      if (!assignedCondition || assignment.participantId !== participantData.participantId) {
+        alert('實驗工作階段無效，請重新整理後再試。');
+        return;
+      }
+      assignedData = applyServerAssignment(participantData, assignment, {
+        explainability: assignedCondition.explainability,
+        twoSidedMessage: assignedCondition.twoSidedMessage,
+        anthropomorphism: assignedCondition.anthropomorphism,
+        proactivity: assignedCondition.proactivity,
+      });
+    } catch {
+      alert('實驗工作階段無效，請重新整理後再試。');
+      return;
+    }
+
+    const condition = getCondition(assignedData.conditionId);
     if (!condition) return;
 
     if (!visibleOutfitIds.includes(expectedOutfitBeforeAI)) {
@@ -179,10 +173,10 @@ export default function PrePageContent() {
     try {
       // surprise 推薦只依 expectedOutfitBeforeAI；favoriteOutfitId / PK 不進入此邏輯
       const { finalRecommendedOutfit, surpriseCandidateOutfits } = resolveFinalOutfit({
-        surpriseMode: participantData.surpriseMode as 'surprise' | 'no_surprise',
+        surpriseMode: assignedData.surpriseMode as 'surprise' | 'no_surprise',
         expectedOutfitBeforeAI,
-        allowedOutfits: participantData.allowedOutfits,
-        blockedOutfits: participantData.blockedOutfits,
+        allowedOutfits: assignedData.allowedOutfits,
+        blockedOutfits: assignedData.blockedOutfits,
       });
 
       const outfit = finalRecommendedOutfit ? getOutfit(finalRecommendedOutfit) : undefined;
@@ -193,19 +187,19 @@ export default function PrePageContent() {
               condition,
               finalOutfitId: finalRecommendedOutfit,
               expectedOutfitBeforeAI,
-              surpriseMode: participantData.surpriseMode as 'surprise' | 'no_surprise',
+              surpriseMode: assignedData.surpriseMode as 'surprise' | 'no_surprise',
               preferences,
             })
           : '';
 
       const completed: ParticipantData = {
-        ...participantData,
+        ...assignedData,
         expectedOutfitBeforeAI,
         finalRecommendedOutfit,
         surpriseCandidateOutfits,
         finalRecommendationText: recommendationText,
         expectationMismatch:
-          participantData.surpriseMode === 'surprise'
+          assignedData.surpriseMode === 'surprise'
             ? null
             : expectedOutfitBeforeAI === finalRecommendedOutfit
               ? 0
