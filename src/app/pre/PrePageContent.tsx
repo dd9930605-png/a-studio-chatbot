@@ -8,10 +8,11 @@ import { OutfitPkForm } from '@/components/OutfitPkForm';
 import { ExpectedOutfitForm } from '@/components/ExpectedOutfitForm';
 import {
   ParticipantData,
-  generateParticipantId,
   getExperimentSession,
+  getParticipantDraft,
   initializeParticipantData,
   fetchNextSerialCode,
+  startExperimentSession,
   saveExperimentSession,
   saveParticipantData,
   saveParticipantDraft,
@@ -36,6 +37,7 @@ export default function PrePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [participantData, setParticipantData] = useState<ParticipantData | null>(null);
+  const [bootError, setBootError] = useState('');
   const [currentStep, setCurrentStep] = useState<PreStep>('category');
 
   useEffect(() => {
@@ -76,25 +78,37 @@ export default function PrePageContent() {
     let cancelled = false;
 
     const bootstrap = async () => {
-      const serialCode = await fetchNextSerialCode();
-      if (cancelled) return;
+      try {
+        const draft = getParticipantDraft();
+        const participantId = await startExperimentSession({
+          conditionId: session.conditionId,
+          surpriseMode: session.surpriseMode,
+          resumeParticipantId: draft?.participantId ?? null,
+        });
+        const serialCode = await fetchNextSerialCode();
+        if (cancelled) return;
 
-      const base = initializeParticipantData(
-        generateParticipantId(),
-        session.conditionId,
-        session.surpriseMode,
-        {
-          explainability: cond.explainability,
-          twoSidedMessage: cond.twoSidedMessage,
-          anthropomorphism: cond.anthropomorphism,
-          proactivity: cond.proactivity,
-        },
-      );
+        const base = initializeParticipantData(
+          participantId,
+          session.conditionId,
+          session.surpriseMode,
+          {
+            explainability: cond.explainability,
+            twoSidedMessage: cond.twoSidedMessage,
+            anthropomorphism: cond.anthropomorphism,
+            proactivity: cond.proactivity,
+          },
+        );
 
-      setParticipantData({
-        ...base,
-        completionCode: serialCode,
-      });
+        setParticipantData({
+          ...base,
+          completionCode: serialCode,
+        });
+      } catch {
+        if (!cancelled) {
+          setBootError('實驗工作階段無法建立，請重新整理後再試。');
+        }
+      }
     };
 
     void bootstrap();
@@ -107,7 +121,7 @@ export default function PrePageContent() {
   if (!participantData) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-600">載入中...</p>
+        <p className="text-gray-600">{bootError || '載入中...'}</p>
       </div>
     );
   }

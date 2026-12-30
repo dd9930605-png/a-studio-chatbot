@@ -219,14 +219,24 @@ export async function fetchNextSerialCode(): Promise<string> {
   let code: string | null = null;
 
   try {
-    const response = await fetch('/api/serial-code', { method: 'POST', cache: 'no-store' });
+    const response = await fetch('/api/serial-code', {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'include',
+    });
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('實驗工作階段無效，無法取得完成編號');
+    }
     if (response.ok) {
       const result = (await response.json()) as { code?: string };
       if (result.code && /^\d{1,4}$/.test(result.code)) {
         code = result.code.padStart(3, '0');
       }
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('實驗工作階段')) {
+      throw error;
+    }
     // fall through to local
   }
 
@@ -244,6 +254,39 @@ export async function fetchNextSerialCode(): Promise<string> {
     sessionStorage.setItem(SESSION_SERIAL_KEY, code);
   }
   return code;
+}
+
+export async function startExperimentSession(input: {
+  conditionId: number;
+  surpriseMode: SurpriseMode;
+  resumeParticipantId?: string | null;
+}): Promise<string> {
+  const response = await fetch('/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      conditionId: input.conditionId,
+      surpriseMode: input.surpriseMode,
+      resumeParticipantId: input.resumeParticipantId ?? null,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error('實驗工作階段無法建立');
+  }
+  const result = (await response.json()) as { participantId?: string };
+  if (!result.participantId) {
+    throw new Error('實驗工作階段無法建立');
+  }
+  return result.participantId;
+}
+
+export async function endExperimentSession(): Promise<void> {
+  try {
+    await fetch('/api/session', { method: 'DELETE', credentials: 'include' });
+  } catch {
+    // 結束工作階段失敗時，仍繼續原本的完成流程。
+  }
 }
 
 export function saveExperimentSession(session: ExperimentSession): void {
@@ -495,6 +538,7 @@ export async function saveParticipantData(data: ParticipantData): Promise<boolea
     const response = await fetch('/api/participants', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(normalized),
     });
     return response.ok;
@@ -503,12 +547,23 @@ export async function saveParticipantData(data: ParticipantData): Promise<boolea
   }
 }
 
-export async function fetchAllParticipants(): Promise<{
+export async function fetchAllParticipants(adminSecret: string): Promise<{
   configured: boolean;
   participants: ParticipantData[];
+  unauthorized?: boolean;
+  adminConfigured?: boolean;
 }> {
   try {
-    const response = await fetch('/api/participants', { cache: 'no-store' });
+    const response = await fetch('/api/participants', {
+      cache: 'no-store',
+      headers: { 'x-admin-secret': adminSecret },
+    });
+    if (response.status === 401) {
+      return { configured: false, participants: [], unauthorized: true, adminConfigured: true };
+    }
+    if (response.status === 503) {
+      return { configured: false, participants: [], adminConfigured: false };
+    }
     if (!response.ok) {
       return { configured: false, participants: [] };
     }
@@ -530,10 +585,10 @@ export async function fetchAllParticipants(): Promise<{
   }
 }
 
-export async function downloadAllParticipantsJSON(): Promise<void> {
+export async function downloadAllParticipantsJSON(adminSecret: string): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const { participants } = await fetchAllParticipants();
+  const { participants } = await fetchAllParticipants(adminSecret);
   const blob = new Blob([JSON.stringify(participants, null, 2)], {
     type: 'application/json;charset=utf-8',
   });
@@ -576,6 +631,6 @@ export function deleteFromLocalStorage(participantId: string): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData));
 }
 
-export function downloadJSON(): void {
-  void downloadAllParticipantsJSON();
+export function downloadJSON(adminSecret: string): void {
+  void downloadAllParticipantsJSON(adminSecret);
 }

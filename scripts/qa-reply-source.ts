@@ -235,12 +235,36 @@ async function main(): Promise<void> {
   process.env.OPENAI_BASE_URL = `http://127.0.0.1:${port}/v1`;
   delete process.env.OPENAI_MODEL;
 
+  process.env.SECURITY_STORE = 'memory';
+  process.env.SESSION_SECRET = 'qa-session-secret';
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.BLOB_STORE_ID;
+
   const { POST } = await import('../src/app/api/chat/route');
+  const { POST: startSession } = await import('../src/app/api/session/route');
+  const sessionCookies = new Map<number, string>();
+
+  async function cookieFor(conditionId: number): Promise<string> {
+    const existing = sessionCookies.get(conditionId);
+    if (existing) return existing;
+    const response = await startSession(
+      new NextRequest('http://localhost/api/session', {
+        method: 'POST',
+        body: JSON.stringify({ conditionId, surpriseMode: 'no_surprise' }),
+      }),
+    );
+    assert.equal(response.status, 200);
+    const cookie = response.headers.get('set-cookie')?.split(';')[0] ?? '';
+    assert.ok(cookie.startsWith('astudio_experiment_session='));
+    sessionCookies.set(conditionId, cookie);
+    return cookie;
+  }
 
   async function chat(conditionId: number, userInput: string): Promise<ChatResult> {
     const condition = getCondition(conditionId)!;
     const request = new NextRequest('http://localhost/api/chat', {
       method: 'POST',
+      headers: { cookie: await cookieFor(conditionId) },
       body: JSON.stringify({
         step: 'freeChat',
         question: 'free_chat',

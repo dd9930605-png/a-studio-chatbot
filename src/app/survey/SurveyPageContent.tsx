@@ -8,6 +8,7 @@ import { getCondition } from '@/lib/conditions';
 import {
   ParticipantData,
   clearParticipantDraft,
+  endExperimentSession,
   generateCompletionCode,
   getParticipantDraft,
   normalizeParticipantData,
@@ -86,6 +87,7 @@ export default function SurveyPageContent() {
 
     await saveParticipantData(completedData);
     clearParticipantDraft();
+    await endExperimentSession();
     setCompletionCode(code);
     setCompleted(true);
     setSubmitting(false);

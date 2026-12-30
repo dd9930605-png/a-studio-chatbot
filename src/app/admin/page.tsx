@@ -23,18 +23,41 @@ export default function AdminPage() {
   const [allData, setAllData] = useState<ParticipantData[]>([]);
   const [selectedParticipant, setSelectedParticipant] = useState<ParticipantData | null>(null);
   const [cloudConfigured, setCloudConfigured] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [adminSecret, setAdminSecret] = useState('');
+  const [adminReady, setAdminReady] = useState(false);
+  const [adminMessage, setAdminMessage] = useState('');
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (secret: string) => {
     setLoading(true);
-    const result = await fetchAllParticipants();
+    const result = await fetchAllParticipants(secret);
+    if (result.unauthorized) {
+      setAdminReady(false);
+      setAdminMessage('管理者密碼不正確。');
+      setAllData([]);
+      setLoading(false);
+      return;
+    }
+    if (result.adminConfigured === false) {
+      setAdminReady(false);
+      setAdminMessage('管理功能尚未設定。請先在伺服器設定 ADMIN_SECRET。');
+      setAllData([]);
+      setLoading(false);
+      return;
+    }
     setCloudConfigured(result.configured);
     setAllData(result.participants);
+    setAdminReady(true);
+    setAdminMessage('');
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    void loadData();
+    const saved = sessionStorage.getItem('admin_secret_session');
+    if (saved) {
+      setAdminSecret(saved);
+      void loadData(saved);
+    }
   }, [loadData]);
 
   const handleDeleteParticipant = async (participantId: string) => {
@@ -47,7 +70,7 @@ export default function AdminPage() {
     }
 
     if (cloudConfigured) {
-      const secret = window.prompt('請輸入管理者密碼：') ?? '';
+      const secret = adminSecret;
       if (!secret) {
         alert('已取消刪除。');
         return;
@@ -71,13 +94,13 @@ export default function AdminPage() {
       prev?.participantId === participantId ? null : prev,
     );
     alert(`已刪除 ${participantId}`);
-    void loadData();
+    void loadData(adminSecret);
   };
 
   const handleClearData = async () => {
     if (!window.confirm('確定要清除所有資料嗎？此操作無法復原。')) return;
 
-    const secret = window.prompt('請輸入管理者密碼：') ?? '';
+    const secret = adminSecret;
     if (!secret) {
       alert('已取消清除。');
       return;
@@ -94,11 +117,44 @@ export default function AdminPage() {
     setAllData([]);
     setSelectedParticipant(null);
     alert('資料已清除');
-    void loadData();
+    void loadData(secret);
   };
 
   const handleExportCSV = () => downloadParticipantsCSV(allData);
   const handleExportExcel = () => downloadParticipantsExcel(allData);
+
+  const handleAdminLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const secret = adminSecret.trim();
+    if (!secret) {
+      setAdminMessage('請輸入管理者密碼。');
+      return;
+    }
+    sessionStorage.setItem('admin_secret_session', secret);
+    await loadData(secret);
+  };
+
+  if (!adminReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
+        <form onSubmit={(event) => void handleAdminLogin(event)} className="w-full max-w-md rounded-lg bg-white p-8 shadow-lg">
+          <h1 className="mb-4 text-2xl font-bold">研究者後台</h1>
+          <p className="mb-4 text-sm text-gray-600">查詢、匯出與刪除資料前，請先輸入管理者密碼。</p>
+          <input
+            type="password"
+            value={adminSecret}
+            onChange={(event) => setAdminSecret(event.target.value)}
+            className="mb-4 w-full rounded-lg border border-gray-300 px-4 py-2"
+            autoComplete="current-password"
+          />
+          {adminMessage && <p className="mb-4 text-sm text-red-600">{adminMessage}</p>}
+          <button type="submit" className="rounded-lg bg-blue-500 px-6 py-2 font-bold text-white hover:bg-blue-600">
+            進入後台
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-8">
@@ -116,7 +172,7 @@ export default function AdminPage() {
 
           <div className="flex flex-wrap gap-4">
             <button
-              onClick={downloadJSON}
+              onClick={() => downloadJSON(adminSecret)}
               className="rounded-lg bg-green-500 px-6 py-2 font-bold text-white hover:bg-green-600"
             >
               匯出 JSON
@@ -136,7 +192,7 @@ export default function AdminPage() {
               匯出 Excel
             </button>
             <button
-              onClick={() => void loadData()}
+              onClick={() => void loadData(adminSecret)}
               className="rounded-lg bg-blue-500 px-6 py-2 font-bold text-white hover:bg-blue-600"
             >
               重新整理

@@ -11,6 +11,7 @@ import { RecommendationCard } from '@/components/RecommendationCard';
 import {
   ParticipantData,
   clearParticipantDraft,
+  endExperimentSession,
   extractUserMessages,
   generateCompletionCode,
   getParticipantDraft,
@@ -353,6 +354,7 @@ export default function ChatPageContent() {
       void (async () => {
         await saveParticipantData(readyForSurvey);
         clearParticipantDraft();
+        await endExperimentSession();
         window.location.assign(externalUrl);
       })();
       return;

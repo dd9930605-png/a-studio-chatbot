@@ -166,6 +166,7 @@ export function ChatInterface({
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           step: 'freeChat',
@@ -415,6 +416,7 @@ export function ChatInterface({
           <input
             type="text"
             value={inputValue}
+            maxLength={500}
             onChange={(event) => setInputValue(event.target.value)}
             disabled={isSubmitting || chatLocked}
             className={`min-w-0 flex-1 border px-4 py-3 focus:outline-none disabled:bg-gray-100 ${

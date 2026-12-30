@@ -17,7 +17,8 @@
     "qa:preference-status": "npx tsx scripts/qa-preference-status.ts",
     "qa:opening-needs": "npx tsx scripts/qa-opening-and-needs.ts",
     "qa:short-replies": "npx tsx scripts/qa-short-replies.ts",
-    "qa:conditions-smoke": "npx tsx scripts/qa-conditions-smoke.ts"
+    "qa:conditions-smoke": "npx tsx scripts/qa-conditions-smoke.ts",
+    "qa:security": "npx tsx scripts/qa-security.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.4.0",

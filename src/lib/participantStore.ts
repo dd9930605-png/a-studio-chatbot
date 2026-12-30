@@ -5,12 +5,25 @@ const PREFIX = 'participants/';
 const COUNTER_PATH = 'meta/serial-counter.json';
 const BLOB_ACCESS = 'private' as const;
 
+const memoryParticipants = new Map<string, ParticipantData>();
+let memorySerialCounter = 0;
+
+function useMemoryStore(): boolean {
+  return process.env.SECURITY_STORE === 'memory';
+}
+
+export function resetMemoryParticipantStore(): void {
+  memoryParticipants.clear();
+  memorySerialCounter = 0;
+}
+
 function blobPath(participantId: string): string {
   return `${PREFIX}${participantId}.json`;
 }
 
 /** Vercel 上可能用 BLOB_READ_WRITE_TOKEN 或 BLOB_STORE_ID + OIDC */
 export function isCloudStorageConfigured(): boolean {
+  if (useMemoryStore()) return true;
   if (process.env.BLOB_READ_WRITE_TOKEN) return true;
   if (process.env.BLOB_STORE_ID) return true;
 
@@ -33,7 +46,7 @@ function getBlobToken(): string | undefined {
   return undefined;
 }
 
-function getBlobCommandOptions() {
+export function getBlobCommandOptions() {
   const token = getBlobToken();
   return token ? { token } : {};
 }
@@ -90,6 +103,21 @@ export async function allocateNextSerialCode(): Promise<string> {
     throw new Error('雲端儲存尚未設定');
   }
 
+  if (useMemoryStore()) {
+    const participants = await getAllParticipantsFromCloud();
+    if (participants.length === 0) {
+      memorySerialCounter = 1;
+      return formatSerialCode(1);
+    }
+    let maxUsed = 0;
+    for (const participant of participants) {
+      const n = parseSerialCode(participant.completionCode);
+      if (n && n > maxUsed) maxUsed = n;
+    }
+    memorySerialCounter = Math.max(maxUsed, memorySerialCounter) + 1;
+    return formatSerialCode(memorySerialCounter);
+  }
+
   const participants = await getAllParticipantsFromCloud();
 
   // 沒有任何受試者資料 → 編號歸零重來
@@ -115,6 +143,11 @@ export async function saveParticipantToCloud(data: ParticipantData): Promise<voi
     throw new Error('雲端儲存尚未設定（缺少 BLOB_READ_WRITE_TOKEN 或 BLOB_STORE_ID）');
   }
 
+  if (useMemoryStore()) {
+    memoryParticipants.set(data.participantId, data);
+    return;
+  }
+
   await put(blobPath(data.participantId), JSON.stringify(data), {
     access: BLOB_ACCESS,
     addRandomSuffix: false,
@@ -124,9 +157,39 @@ export async function saveParticipantToCloud(data: ParticipantData): Promise<voi
   });
 }
 
+export async function getParticipantFromCloud(
+  participantId: string,
+): Promise<ParticipantData | null> {
+  if (!isCloudStorageConfigured() || !isValidParticipantId(participantId)) {
+    return null;
+  }
+  if (useMemoryStore()) {
+    return memoryParticipants.get(participantId) ?? null;
+  }
+
+  try {
+    const result = await get(blobPath(participantId), {
+      access: BLOB_ACCESS,
+      useCache: false,
+      ...getBlobCommandOptions(),
+    });
+    if (!result?.stream) return null;
+    const data = JSON.parse(await streamToText(result.stream)) as ParticipantData;
+    return data.participantId ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getAllParticipantsFromCloud(): Promise<ParticipantData[]> {
   if (!isCloudStorageConfigured()) {
     return [];
+  }
+
+  if (useMemoryStore()) {
+    return Array.from(memoryParticipants.values()).sort((a, b) =>
+      (b.sessionStartTime || '').localeCompare(a.sessionStartTime || ''),
+    );
   }
 
   const { blobs } = await list({
@@ -164,6 +227,12 @@ export async function clearAllParticipantsFromCloud(): Promise<void> {
     throw new Error('雲端儲存尚未設定');
   }
 
+  if (useMemoryStore()) {
+    memoryParticipants.clear();
+    memorySerialCounter = 0;
+    return;
+  }
+
   const { blobs } = await list({
     prefix: PREFIX,
     ...getBlobCommandOptions(),
@@ -190,6 +259,10 @@ export async function deleteParticipantFromCloud(participantId: string): Promise
 
   if (!isValidParticipantId(participantId)) {
     throw new Error('無效的 participantId');
+  }
+
+  if (useMemoryStore()) {
+    return memoryParticipants.delete(participantId);
   }
 
   const targetPath = blobPath(participantId);
